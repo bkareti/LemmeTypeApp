@@ -93,6 +93,25 @@ struct LanguageReadinessTests {
         #expect(readiness == .engineNotReady(.permissionUnavailable))
     }
 
+    /// E12-S8: Cloud mode asked for a model download when Cloud could not detect the language.
+    @Test func aCloudChoiceIsNeverAnsweredWithALocalModel() async {
+        let cloud = FakeRecognitionEngine(
+            id: .cloud, supportedLanguages: ["te"], tasks: [.transcribe, .translateToEnglish])
+        let readiness = await LanguageReadiness.evaluate(
+            language: SpokenLanguages.automatic, output: .english, engines: [cloud, whisper(.assetsMissing)],
+            preference: EnginePreference(selected: .cloud), hardware: Self.mac)
+        #expect(readiness == .cloudCannotServe)
+        #expect(readiness.identifier == "cloud-cannot-serve")
+
+        let waiting = FakeRecognitionEngine(
+            id: .cloud, availability: .permissionUnavailable, supportedLanguages: ["te"],
+            tasks: [.transcribe, .translateToEnglish])
+        let notOn = await LanguageReadiness.evaluate(
+            language: "te", output: .english, engines: [waiting, whisper()],
+            preference: EnginePreference(selected: .cloud, fallsBackAutomatically: true), hardware: Self.mac)
+        #expect(notOn == .engineNotReady(.permissionUnavailable), "a ready Whisper is not offered instead")
+    }
+
     @Test func identifiersAreStableDiagnosticsNames() {
         #expect(LanguageReadiness.needsModel(.whisperSmall).identifier == "needs-model")
         #expect(

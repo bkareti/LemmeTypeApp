@@ -29,13 +29,16 @@ public struct GatewaySpeechProvider: CloudSpeechProvider {
     /// goes live without an app update.
     public var supportedLanguages: [String] { languages.languages }
 
+    /// The gateway routes `auto`: Sarvam works out what was spoken (E12-S8).
+    public var detectsLanguage: Bool { languages.detectsLanguage }
+
     public func request(
         for clip: CloudAudioClip, need: RecognitionNeed, credential: CloudCredential
     ) throws(RecognitionError) -> CloudHTTPRequest {
         let language = SpokenLanguages.code(of: need.language)
-        guard !SpokenLanguages.isAutomatic(need.language), supportedLanguages.contains(language) else {
-            throw .unsupported(.language)
-        }
+        let offered =
+            SpokenLanguages.isAutomatic(need.language) ? detectsLanguage : supportedLanguages.contains(language)
+        guard offered else { throw .unsupported(.language) }
         guard let url = URL(string: "https://\(host)/v1/speech/transcriptions") else { throw .cloudServiceFailed }
         let form = CloudMultipartForm(
             boundary: makeBoundary(),
@@ -83,8 +86,18 @@ public struct GatewaySpeechProvider: CloudSpeechProvider {
         }
     }
 
+    /// The language the gateway reports Sarvam heard, for an `auto` request. Nothing else is read.
+    public func spokenLanguage(from response: CloudHTTPResponse) -> String? {
+        guard (200...299).contains(response.status),
+            let language = (try? JSONDecoder().decode(Answer.self, from: response.body))?.language,
+            !language.isEmpty
+        else { return nil }
+        return SpokenLanguages.code(of: language)
+    }
+
     private struct Answer: Decodable {
         let text: String
+        let language: String?
     }
 
     private struct FailureDetails: Decodable {

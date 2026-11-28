@@ -53,8 +53,12 @@ public protocol CloudSpeechProvider: Sendable {
     /// The text in a response, or the typed error it stands for. An empty
     /// string means the vendor heard no speech.
     func transcript(from response: CloudHTTPResponse) throws(RecognitionError) -> String
+
+    /// The language the vendor heard, when it worked it out itself (a two-letter code), else `nil`.
+    func spokenLanguage(from response: CloudHTTPResponse) -> String?
 }
 
 extension CloudSpeechProvider {
     public var detectsLanguage: Bool { false }
+    public func spokenLanguage(from response: CloudHTTPResponse) -> String? { nil }
 }

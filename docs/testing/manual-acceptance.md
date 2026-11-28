@@ -894,3 +894,11 @@ Use a physical iPhone with Dynamic Island and the Dictate Anywhere shortcut on B
 3. Start again, then close LemmeType in the app switcher. The orange dot goes off. Tap Stop in the banner: the banner goes away and no new recording starts (no orange dot).
 4. Start again, close LemmeType, then press the shortcut once: the banner goes away and nothing records. Press it again: a new dictation starts as usual.
 5. Start again, close LemmeType, and leave the phone for 7 minutes: the banner says "Dictation ended" with no timer and no Stop button. Opening LemmeType removes it.
+
+**MA-82 Cloud mode hears any supported language and writes English (E12-S8)**
+Use a physical iPhone, a build whose gateway routes `auto` (staging first), Cloud speech on, and the "Any Language to English (Cloud)" mode as the default. Record the device, iOS version, build, gateway, and result for each step.
+1. Say one sentence each in Telugu, Kannada, Hindi, Tamil, and English. Each comes back as correct English. The English sentence is not offered "Show in …" (it was not translated).
+2. Say one sentence that mixes Telugu and English ("రేపు team meeting ఉంది, please join on time"). It comes back as one English sentence with the English words kept.
+3. Say a one-word reply ("సరే"). Record what comes back: short clips are where detection is weakest.
+4. With a Whisper multilingual model installed, turn Cloud speech off in Settings and dictate in the Cloud mode. Nothing records on the device: the message says Cloud speech is not on, and no "Download a model" appears.
+5. On a gateway without the `auto` route, dictate in the Cloud mode: the message says Cloud speech doesn't offer this language yet, and no model download is suggested.

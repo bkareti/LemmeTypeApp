@@ -316,6 +316,58 @@ my language) without typing.
 **Dependencies:** E12-S1, E12-S6, E13-S1, E13-S3
 **Estimate:** 5 points
 
+---
+
+## E12-S8 — Speak any supported language in Cloud mode and get English
+
+**User story**
+
+As an iPhone user in Cloud mode, I want to speak Telugu, Kannada, Hindi, Tamil, English, or a mix
+of them without choosing a language first, so that I get English text whatever I spoke.
+
+**Scope**
+
+- Gateway (`speech-gateway`): an app may send `language=auto`. The route `auto` in `apps.yaml` decides
+  the provider. The Sarvam provider sends `language_code=unknown` (Sarvam detects the language) with
+  `mode=translate` for English output and `mode=codemix` for "as spoken". The response adds the
+  language Sarvam detected (`language`, two letters, or absent). Capabilities list `auto` like any
+  other route.
+- App: the gateway listing `auto` turns on language detection for the Cloud engine
+  (`GatewaySpeechProvider.detectsLanguage`). `auto` is not a language: it never appears in the
+  Language menu. A Cloud request for Automatic sends `language=auto`; the detected language becomes
+  the transcript's spoken language, so English speech is not shown as a translation.
+- The "Any Language to English (Cloud)" mode keeps Automatic and English output, and now runs on Cloud.
+- **A Cloud choice never turns into a local engine.** When the chosen engine is Cloud and it cannot
+  serve the request (no `auto` route, a language not listed, no consent or subscription),
+  `LanguageReadiness` reports a Cloud reason, never "download a model", and the pipeline never runs a
+  local engine for it (ADR 0031). Today `EngineSelector` treats a chosen engine that cannot serve the
+  request as Automatic, which led to "Needs the Whisper Base (Multilingual) model" in Cloud mode.
+- Production `apps.yaml` gets the `auto` route only after the real-service checks below pass.
+
+**Out of scope**
+
+- Restricting what Sarvam may detect to the five languages (Sarvam detects 22 plus English; the
+  output is English either way).
+- Showing the detected language on the review screen.
+- The Mac app; local Whisper detection.
+
+**Acceptance criteria**
+
+- Gateway: `language=auto` reaches Sarvam as `language_code=unknown` with `mode=translate` for the
+  translate task and `mode=codemix` for transcribe; without an `auto` route it is refused as
+  `unsupported_language`; the detected language is returned when Sarvam gives one (gateway tests).
+- App: with `auto` listed, the Cloud mode is ready and its request sends `language=auto`; without it,
+  the Cloud mode reports a Cloud reason and no local model (unit tests).
+- A Cloud mode is never served by a local engine, even when a Whisper model is installed (unit test).
+- English speech detected as `en` with English output is not held as a translation (unit test).
+- `auto` never appears in the Language menu or mode editor (unit test).
+- Real service, before production: one Telugu, Kannada, Hindi, Tamil, and English sentence and one
+  Telugu–English mix each come back as correct English (`real-provider.test.ts` and MA-82).
+- `make test-unit`, `make lint`, `make l10n-check`, and the gateway's `npm test` pass.
+
+**Dependencies:** E12-S7 (gateway PR 5), E13-S3
+**Estimate:** 5 points
+
 ## Epic 12 story order
 
 1. E12-S1
@@ -325,3 +377,4 @@ my language) without typing.
 5. E12-S6
 6. E12-S4
 7. E12-S7
+8. E12-S8

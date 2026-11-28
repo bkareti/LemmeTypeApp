@@ -93,6 +93,12 @@ extension LanguageReadiness {
             String(
                 localized: "The selected engine isn’t ready for this. Choose another in Settings › Dictation.",
                 bundle: .module)
+        case .cloudCannotServe:
+            String(
+                localized:
+                    "Cloud speech doesn’t offer this language yet. Choose a language in Settings › Dictation, or try again later.",
+                bundle: .module,
+                comment: "A Cloud mode asked for a language, or Automatic, that the speech service does not offer")
         }
     }
 }

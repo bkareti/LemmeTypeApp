@@ -66,6 +66,14 @@ extension DictationIssue {
                 localized:
                     "Cloud speech needs an active LemmeType subscription and your agreement in Settings. Your recording is kept.",
                 bundle: .module, comment: "Shown when the cloud speech engine cannot run: no agreement or subscription")
+        case .engineUnavailable(.cloud, .unsupported(.language)):
+            String(
+                localized:
+                    "Cloud speech doesn’t offer this language yet. Choose a language in Settings › Dictation, or try again later. Your recording is kept.",
+                bundle: .module,
+                comment:
+                    "Shown when a Cloud dictation asks for a language, or Automatic, that the speech service does not offer"
+            )
         case .recognitionFailed(.cloudOffline):
             String(
                 localized: "Couldn’t reach the cloud speech service. Check your connection. Your recording is kept.",
