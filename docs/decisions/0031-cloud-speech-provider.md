@@ -257,3 +257,24 @@ local engine that names Hindi or Telugu could never run it.
 A language goes live by adding its route to the production `apps.yaml` after its test
 (`docs/testing/cloud-speech-evaluation.md`), with no app update. Same provider, same country, same
 terms, so the consent version does not change. On-device Whisper keeps English, Hindi, and Telugu.
+
+## Addendum (2026-11-29, E12-S8): Cloud works out the spoken language; a Cloud choice stays on Cloud
+
+The "Any Language to English (Cloud)" mode asks for Automatic, but the gateway only took named languages,
+so the Cloud engine did not claim the request. `EngineSelector` then treated the Cloud choice as Automatic:
+the readiness check asked for a local Whisper model, and with that model installed the dictation ran on
+the device while the screen said the voice went online.
+
+Two decisions follow:
+
+- **A Cloud choice is never swapped for a local engine, for any reason.** When the chosen engine is Cloud
+  and it cannot serve the request, `EngineSelector` reports it unavailable (`.unsupported(.language)`) and
+  `LanguageReadiness` says `cloudCannotServe`. Neither ever names a model to download. This extends the rule
+  above (Automatic never picks Cloud) to the other direction.
+- **The gateway may route `auto`.** An app sends `language=auto`; the Sarvam provider sends
+  `language_code=unknown`, and Sarvam detects the language (22 Indian languages and English) and returns it.
+  The gateway lists `auto` in `/v1/capabilities` like any route; the app treats it as the Cloud engine's
+  `languageDetection` capability and never as a language to offer. The detected language becomes the
+  transcript's spoken language, so English speech is not shown as a translation. Same provider, same
+  country, same terms: the consent version does not change. `auto` goes live in production only after the
+  real-service checks (MA-82).

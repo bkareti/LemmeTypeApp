@@ -20,9 +20,14 @@ public final class GatewayLanguages: Sendable {
         current = Mutex(Self.known(store.cloudLanguages ?? Self.initial))
     }
 
-    /// The languages to offer, in the gateway's order.
+    /// The languages to offer, in the gateway's order. ``SpokenLanguages/automatic`` is never one of them.
     public var languages: [String] {
-        current.withLock { $0 }
+        current.withLock { $0.filter { !SpokenLanguages.isAutomatic($0) } }
+    }
+
+    /// The gateway lists `auto`: it works out the spoken language itself (E12-S8).
+    public var detectsLanguage: Bool {
+        current.withLock { $0.contains(SpokenLanguages.automatic) }
     }
 
     /// Records a new answer from the gateway. `true` when the list changed.
@@ -38,11 +43,13 @@ public final class GatewayLanguages: Sendable {
         return changed
     }
 
-    /// Lowercase codes the app can name, each once. A language the app does not know is left out:
-    /// it has no name to show, and no row in ``LanguageSupportMatrix``.
+    /// Lowercase codes the app can name, each once, plus `auto` when the gateway detects the language.
+    /// A language the app does not know is left out: it has no name to show, and no row in
+    /// ``LanguageSupportMatrix``.
     static func known(_ codes: [String]) -> [String] {
         var seen: [String] = []
-        for code in codes.map(SpokenLanguages.code(of:)) where SpokenLanguages.isCloudCandidate(code) {
+        for code in codes.map(SpokenLanguages.code(of:))
+        where SpokenLanguages.isCloudCandidate(code) || SpokenLanguages.isAutomatic(code) {
             if !seen.contains(code) { seen.append(code) }
         }
         return seen

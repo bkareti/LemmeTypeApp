@@ -23,6 +23,9 @@ public enum LanguageReadiness: Equatable, Sendable {
     case noEngine
     /// The chosen engine exists but is not ready (permission, failure).
     case engineNotReady(EngineAvailability)
+    /// Cloud speech was chosen, but it does not offer this language, or Automatic (E12-S8). Never
+    /// answered with a local model to download: a Cloud choice stays on Cloud (ADR 0031).
+    case cloudCannotServe
 
     public var isReady: Bool {
         if case .ready = self { return true }
@@ -37,6 +40,7 @@ public enum LanguageReadiness: Equatable, Sendable {
         case .unsupportedOnThisMac(let reason): "unsupported.\(reason.rawValue)"
         case .noEngine: "no-engine"
         case .engineNotReady(let availability): "engine.\(availability.identifier)"
+        case .cloudCannotServe: "cloud-cannot-serve"
         }
     }
 
@@ -57,6 +61,12 @@ public enum LanguageReadiness: Equatable, Sendable {
     ) async -> LanguageReadiness {
         let need = RecognitionNeed(language: language, task: .required(for: language, output: output))
         let capable = engines.filter { $0.descriptor.supports(need) }
+        // A Cloud choice is answered for Cloud alone, never with a local model (ADR 0031, E12-S8).
+        if let preferred = preference.selected, preferred.isCloud {
+            guard let cloud = capable.first(where: { $0.descriptor.id == preferred }) else { return .cloudCannotServe }
+            let availability = await cloud.availability(for: need)
+            return availability.isReady ? .ready(engine: preferred) : .engineNotReady(availability)
+        }
         guard !capable.isEmpty else { return .noEngine }
         var candidates: [(id: RecognitionEngineID, availability: EngineAvailability)] = []
         for engine in capable {

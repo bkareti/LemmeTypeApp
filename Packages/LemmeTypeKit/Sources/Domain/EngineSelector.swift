@@ -27,6 +27,9 @@ public enum EngineSelector {
         // An engine that no longer exists (for example after an update) is
         // treated as Automatic.
         guard let chosen = candidates.first(where: { $0.id == preferred }) else {
+            // A Cloud choice that cannot serve this request (a language or Automatic the gateway does not
+            // offer) is reported, never swapped for a local engine (ADR 0031, E12-S8).
+            if preferred.isCloud { return .unavailable(preferred, .unsupported(.language), alternatives: []) }
             return choose(preferred: nil, candidates: candidates)
         }
         if chosen.availability.isReady { return .engine(preferred) }

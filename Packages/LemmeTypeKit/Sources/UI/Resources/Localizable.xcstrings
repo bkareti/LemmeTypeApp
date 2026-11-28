@@ -436,6 +436,12 @@
     "Cloud speech" : {
       "comment" : "A settings section title\nSetup guide choice: cloud speech"
     },
+    "Cloud speech doesn’t offer this language yet. Choose a language in Settings › Dictation, or try again later." : {
+      "comment" : "A Cloud mode asked for a language, or Automatic, that the speech service does not offer"
+    },
+    "Cloud speech doesn’t offer this language yet. Choose a language in Settings › Dictation, or try again later. Your recording is kept." : {
+      "comment" : "Shown when a Cloud dictation asks for a language, or Automatic, that the speech service does not offer"
+    },
     "Cloud speech for Telugu and more, with nothing to set up." : {
       "comment" : "A benefit listed in the paywall"
     },

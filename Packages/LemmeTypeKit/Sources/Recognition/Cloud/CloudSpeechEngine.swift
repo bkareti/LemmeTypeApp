@@ -69,7 +69,12 @@ public struct CloudSpeechEngine: SpeechRecognitionEngine {
         let answers = try await transcribeParts(of: samples, need: need, credential: credential, updates: updates)
         if Task.isCancelled { throw .cancelled }
 
-        let text = answers.joined(separator: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let text = answers.map(\.text).joined(separator: " ").split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        // For Automatic, what the vendor heard (E12-S8): English speech is then not taken for a translation.
+        let spoken =
+            SpokenLanguages.isAutomatic(request.language)
+            ? (answers.lazy.compactMap(\.spokenLanguage).first ?? request.language) : request.language
         guard !text.isEmpty else { throw .noSpeechDetected }
         let elapsed = start.duration(to: .now).components
         diagnostics.record(
@@ -77,8 +82,8 @@ public struct CloudSpeechEngine: SpeechRecognitionEngine {
         return Transcript(
             text: text,
             engine: .cloud,
-            language: need.task == .translateToEnglish ? SpokenLanguages.english.code : request.language,
-            spokenLanguage: request.language,
+            language: need.task == .translateToEnglish ? SpokenLanguages.english.code : spoken,
+            spokenLanguage: spoken,
             audioDuration: request.audio.duration,
             processingDuration: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
     }
@@ -88,10 +93,10 @@ public struct CloudSpeechEngine: SpeechRecognitionEngine {
     private func transcribeParts(
         of samples: [Float], need: RecognitionNeed, credential: CloudCredential,
         updates: @Sendable (RecognitionUpdate) -> Void
-    ) async throws(RecognitionError) -> [String] {
+    ) async throws(RecognitionError) -> [Answer] {
         let rate = AudioCaptureFormat.speech.sampleRate
         let parts = SpeechSplitter.ranges(of: samples, sampleRate: rate, maximumSeconds: provider.maximumClipSeconds)
-        var answers: [String] = []
+        var answers: [Answer] = []
         for (index, range) in parts.enumerated() {
             if Task.isCancelled { throw .cancelled }
             let part = Array(samples[range])
@@ -105,7 +110,13 @@ public struct CloudSpeechEngine: SpeechRecognitionEngine {
         return answers
     }
 
-    private func send(_ request: CloudHTTPRequest) async throws(RecognitionError) -> String {
+    /// One part's text and, for Automatic, the language the vendor heard in it.
+    struct Answer {
+        let text: String
+        let spokenLanguage: String?
+    }
+
+    private func send(_ request: CloudHTTPRequest) async throws(RecognitionError) -> Answer {
         var retriesLeft = Self.maximumRetries
         var delay = Self.firstRetryDelay
         while true {
@@ -118,7 +129,9 @@ public struct CloudSpeechEngine: SpeechRecognitionEngine {
             }
             let failure: RecognitionError
             do {
-                return try provider.transcript(from: response)
+                return Answer(
+                    text: try provider.transcript(from: response),
+                    spokenLanguage: provider.spokenLanguage(from: response))
             } catch {
                 failure = error
             }

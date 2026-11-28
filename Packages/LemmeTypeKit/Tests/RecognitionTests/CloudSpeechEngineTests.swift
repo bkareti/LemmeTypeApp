@@ -60,13 +60,14 @@ struct CloudSpeechEngineTests {
         let readiness = await LanguageReadiness.evaluate(
             language: SpokenLanguages.automatic, output: .english, engines: [cloud], preference: preference)
         #expect(readiness == .ready(engine: .cloud))
-        // A provider that cannot detect the language is not offered "auto".
+        // A provider that cannot detect the language is not offered "auto", and the answer names Cloud,
+        // never a local model (E12-S8).
         let example = CloudSpeechEngine(
             provider: ExampleCloudProvider(), transport: FakeCloudSpeechTransport([]),
             credentials: FakeCloudCredentials(secret: "k"))
         let other = await LanguageReadiness.evaluate(
             language: SpokenLanguages.automatic, output: .english, engines: [example], preference: preference)
-        #expect(other == .noEngine)
+        #expect(other == .cloudCannotServe)
     }
 
     func tone(seconds: Double = 1, language: String = "te") throws -> RecognitionRequest {
