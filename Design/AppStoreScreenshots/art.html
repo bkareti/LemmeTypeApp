@@ -1,0 +1,129 @@
+<!doctype html>
+<!--
+  App Store creative assets (App Store Connect › Header and Search Results), in the style of lemmetype.com.
+  #header: 1920 × 823 CSS px × 2 = 3840 × 1646 (21:9). Key art stays inside the art safe area 1646 × 661 at
+           (1097, 493) in pixels = 823 × 330.5 at (548.5, 246.5) here.
+  #search: 1920 × 1280 CSS px × 2 = 3840 × 2560 (3:2). Safe area 2168 × 1030 at (836, 765) = 1084 × 515 at (418, 382.5).
+  Apple's rules: no prices, URLs, or ©; no other platforms' logos. scripts/render-app-store-art.sh renders both.
+  Add ?guides to the URL to see the safe area.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LemmeType creative assets</title>
+<style>
+  :root { --jade: #03a58d; --deep: #02705f; --night: #0a1a17; --muted: #4f5f5b;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); color: var(--night); overflow: hidden; position: relative;
+    background:
+      radial-gradient(60% 90% at 50% 50%, rgba(255,255,255,.95), rgba(255,255,255,0) 70%),
+      radial-gradient(50% 80% at 100% 0%, rgba(3,165,141,.30), transparent 70%),
+      radial-gradient(50% 80% at 0% 100%, rgba(3,165,141,.26), transparent 70%),
+      linear-gradient(135deg, #dff3ed 0%, #f4fbf9 50%, #dcf1ea 100%); }
+  .guide { position: absolute; outline: 3px dashed #e5484d; z-index: 99; display: none; }
+  body.guides .guide { display: block; }
+
+  /* Auxiliary art: soft, out-of-focus chat pieces and keys beyond the safe area. */
+  .ghost { position: absolute; opacity: .55; filter: blur(1.5px); }
+  .bub { position: absolute; background: #fff; border-radius: 26px; padding: 18px 26px; font-size: 26px; color: #4f5f5b; box-shadow: 0 10px 30px rgba(10,26,23,.08); white-space: nowrap; }
+  .bub.out { background: #c9eee4; color: #22433c; }
+  .keys { position: absolute; display: grid; gap: 12px; }
+  .keys i { display: block; width: 62px; height: 72px; border-radius: 12px; background: rgba(255,255,255,.85); box-shadow: 0 2px 0 rgba(10,26,23,.12); }
+  .wave { display: flex; gap: 9px; align-items: center; }
+  .wave i { width: 9px; border-radius: 5px; background: var(--deep); display: block; }
+
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--deep); }
+  .brand img { border-radius: 22%; box-shadow: 0 6px 16px rgba(2,112,95,.25); }
+  h1 { font-family: var(--display); font-weight: 800; letter-spacing: -.03em; line-height: 1.02; }
+  h1 .accent { color: var(--deep); }
+  .field { background: #fff; border: 2px solid #d5dcda; border-radius: 40px; display: flex; align-items: center; gap: 16px; box-shadow: 0 18px 40px rgba(10,26,23,.12); }
+  .typed { background: rgba(3,165,141,.16); border-radius: 6px; box-shadow: 0 0 0 3px rgba(3,165,141,.16); }
+  .caret { display: inline-block; width: 3px; background: #0a84ff; vertical-align: -6px; margin-left: 2px; }
+  .send { flex: none; border-radius: 50%; background: var(--jade); display: grid; place-items: center; }
+  .tag { display: inline-flex; align-items: center; gap: 10px; background: var(--deep); color: #fff; border-radius: 999px; font-weight: 700; box-shadow: 0 12px 28px rgba(2,112,95,.3); }
+
+  /* Header */
+  body.header { width: 1920px; height: 823px; }
+  .h-safe { position: absolute; left: 548.5px; top: 246.5px; width: 823px; height: 330.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 22px; }
+  .h-safe .brand { font-size: 20px; }
+  .h-safe h1 { font-size: 72px; }
+  .h-safe .field { width: 760px; padding: 14px 14px 14px 30px; font-size: 25px; text-align: left; line-height: 1.3; }
+  .h-safe .caret { height: 30px; }
+  .h-safe .send { width: 52px; height: 52px; }
+
+  /* Search results */
+  body.search { width: 1920px; height: 1280px; }
+  .s-safe { position: absolute; left: 418px; top: 382.5px; width: 1084px; height: 515px; display: grid; grid-template-columns: 530px 1fr; gap: 40px; align-items: center; }
+  .s-safe .brand { font-size: 20px; margin-bottom: 22px; }
+  .s-safe h1 { font-size: 70px; }
+  .s-safe p.sub { margin-top: 20px; font-size: 28px; line-height: 1.32; color: var(--muted); }
+  .card { background: #f1f4f3; border-radius: 34px; overflow: hidden; box-shadow: 0 30px 70px rgba(10,26,23,.2), 0 0 0 1px rgba(10,26,23,.06); height: 515px; display: flex; flex-direction: column; }
+  .card-head { display: flex; align-items: center; gap: 14px; padding: 20px 24px; background: #fbfcfc; border-bottom: 1px solid #e2e7e5; font-size: 24px; }
+  .avatar { width: 50px; height: 50px; border-radius: 50%; background: #7c6bd6; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 22px; }
+  .card-head small { display: block; color: #6b7774; font-size: 18px; }
+  .msgs { flex: 1; padding: 20px 22px 78px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; position: relative; }
+  .msgs .in { align-self: flex-start; background: #fff; border-radius: 26px 26px 26px 8px; padding: 13px 20px; font-size: 23px; box-shadow: 0 1px 1px rgba(0,0,0,.05); }
+  .card .compose { padding: 14px 16px 18px; background: #fbfcfc; border-top: 1px solid #e2e7e5; }
+  .card .field { border-radius: 28px; padding: 12px 12px 12px 22px; font-size: 23px; line-height: 1.3; box-shadow: none; }
+  .card .caret { height: 26px; }
+  .card .send { width: 46px; height: 46px; }
+  .s-tag { position: absolute; right: 18px; bottom: 14px; font-size: 19px; padding: 11px 18px; }
+</style>
+</head>
+<body>
+<script>
+const icon = s => `<img src="icon.svg" width="${s}" height="${s}" alt="">`;
+const send = s => `<span class="send"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="#fff"><path d="M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8l-4.6 4.6L5 11z"/></svg></span>`;
+const micW = '<svg width="16" height="22" viewBox="0 0 16 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4.5" y="1.5" width="7" height="13" rx="3.5"/><path d="M1.5 11a6.5 6.5 0 0 0 13 0M8 17.5V22"/></svg>';
+const keys = (cols, rows) => `<div class="keys" style="grid-template-columns:repeat(${cols},62px)">${'<i></i>'.repeat(cols * rows)}</div>`;
+const wave = hs => `<div class="wave">${hs.map(h => `<i style="height:${h}px"></i>`).join('')}</div>`;
+const reply = 'Yes! Leaving the office now. I’ll be there by 7:15, order the starters without me.';
+
+const art = {
+  header: () => `
+    <div class="ghost" style="left:60px;top:90px"><div class="bub" style="position:static">Are we still on for dinner at 7?</div></div>
+    <div class="ghost" style="left:150px;top:220px"><div class="bub" style="position:static">Table’s booked 🙂</div></div>
+    <div class="ghost" style="left:40px;top:540px">${keys(6, 3)}</div>
+    <div class="ghost" style="right:70px;top:110px"><div class="bub out" style="position:static">Running ten minutes late</div></div>
+    <div class="ghost" style="right:120px;top:330px">${wave([30, 54, 86, 60, 100, 44, 76, 96, 52, 34, 70, 48, 26])}</div>
+    <div class="ghost" style="right:40px;top:540px">${keys(6, 3)}</div>
+    <div class="h-safe">
+      <div class="brand">${icon(44)} LemmeType</div>
+      <h1>Talk. <span class="accent">It types for you.</span></h1>
+      <div class="field"><span style="flex:1"><span class="typed">${reply}</span><span class="caret"></span></span>${send(24)}</div>
+    </div>
+    <div class="guide" style="left:548.5px;top:246.5px;width:823px;height:330.5px"></div>`,
+
+  search: () => `
+    <div class="ghost" style="left:70px;top:80px"><div class="bub" style="position:static">Is the review still on Tuesday?</div></div>
+    <div class="ghost" style="left:40px;top:960px">${keys(5, 3)}</div>
+    <div class="ghost" style="right:80px;top:90px"><div class="bub out" style="position:static">Sending the notes now</div></div>
+    <div class="ghost" style="right:60px;top:990px">${wave([30, 54, 86, 60, 100, 44, 76, 96, 52, 34, 70, 48, 26])}</div>
+    <div class="s-safe">
+      <div>
+        <div class="brand">${icon(44)} LemmeType</div>
+        <h1>Talk.<br><span class="accent">It types for you.</span></h1>
+        <p class="sub">Press the Action Button in any app and speak. Your words appear right where you were typing.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="avatar">P</span><span><strong>Priya</strong><small>online</small></span></div>
+        <div class="msgs">
+          <div class="in">Are we still on for dinner at 7?</div>
+          <div class="in">Table’s booked 🙂</div>
+          <div class="tag s-tag">${micW} Typed from your voice</div>
+        </div>
+        <div class="compose" style="position:relative">
+          <div class="field"><span style="flex:1"><span class="typed">${reply}</span><span class="caret"></span></span>${send(21)}</div>
+        </div>
+      </div>
+    </div>
+    <div class="guide" style="left:418px;top:382.5px;width:1084px;height:515px"></div>`,
+};
+const name = (location.hash || '#header').slice(1);
+document.body.className = name + (location.search.includes('guides') ? ' guides' : '');
+document.body.insertAdjacentHTML('beforeend', (art[name] || art.header)());
+</script>
+</body>
+</html>

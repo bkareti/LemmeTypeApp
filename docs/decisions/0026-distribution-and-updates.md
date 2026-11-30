@@ -124,3 +124,24 @@ Domain protocol only.
   it needs the App Sandbox (Guideline 2.4.5(i)), whose effect on cross-app insertion is
   untested (MA-61), and forbids the update check (2.4.5(vii)). Revisit only after MA-61.
 
+
+## Addendum 2026-11-30: 1.0.0 is iPhone and iPad only
+
+- **No Mac release with 1.0.0, not even the Developer ID download.** The product owner chose to launch on
+  iPhone and iPad only. The Mac app stays in the repository and keeps building, but no Mac build is published
+  and lemmetype.com should not offer one.
+- **The iOS app is not offered on other platforms.** In App Store Connect › Pricing and Availability,
+  "iPhone and iPad Apps on Apple Silicon Macs" and "Apple Vision Pro" are both off (turned off on 2026-11-30;
+  they were on by default). On a Mac the iOS app could only copy text (no keyboard, Action Button, or
+  Back Tap), next to a native Mac app that types into other apps.
+- **How the Mac can come back, in order of preference:**
+  1. *Mac App Store with universal purchase*, if MA-61 shows that Accessibility insertion works in the App
+     Sandbox: one StoreKit subscription covers iPhone, iPad, and Mac. Universal purchase needs the same bundle
+     identifier on both platforms (today the Mac app is `com.lemmetype.LemmeType`, the iOS app
+     `com.lemmetype.LemmeType.iOS`) and a build without the `Updates` module (Guideline 2.4.5(vii)).
+  2. *Developer ID download unlocked by the iPhone subscription*: the iPhone app shows a one-time activation
+     code; the speech gateway, which already verifies App Store transactions (ADR 0033) and receives App Store
+     Server Notifications, binds the code to the subscription's original transaction and to one Mac; the Mac
+     app redeems it and refreshes a short-lived licence while the subscription lasts. This adds a network call
+     to the Mac app (allowlist, threat model, privacy answers) and is a story of its own.
+  3. *A free Mac download* (the earlier plan), with the subscription on iPhone and iPad only.

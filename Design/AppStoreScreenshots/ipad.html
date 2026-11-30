@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+  iPad App Store screenshots: the real iPad screens from scripts/make-app-store-screenshots.sh (SCOPE=cloud),
+  framed with captions in the style of lemmetype.com. Dictate Anywhere (Action Button, Back Tap) is iPhone only,
+  so the iPad set shows the in-app flow. Screens #1–#5; 1032 × 1376 CSS px × 2 = 2064 × 2752 (13" iPad).
+  scripts/render-app-store-art.sh renders them.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LemmeType iPad App Store screenshots</title>
+<style>
+  :root { --deep: #02705f; --night: #0a1a17; --muted: #4f5f5b;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1032px; height: 1376px; overflow: hidden; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; color: var(--night); position: relative;
+    background:
+      radial-gradient(110% 55% at 85% 6%, rgba(3,165,141,.20), transparent 60%),
+      radial-gradient(90% 45% at 0% 100%, rgba(3,165,141,.12), transparent 60%),
+      linear-gradient(180deg, #eaf7f3 0%, #f7fbfa 45%, #ffffff 100%); }
+  .caption { position: absolute; top: 74px; left: 0; right: 0; text-align: center; padding: 0 80px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--deep); margin-bottom: 16px; }
+  .eyebrow img { width: 26px; height: 26px; border-radius: 7px; }
+  h1 { font-family: var(--display); font-size: 58px; line-height: 1.05; font-weight: 800; letter-spacing: -.025em; }
+  h1 .accent { color: var(--deep); }
+  .sub { margin: 16px auto 0; font-size: 23px; line-height: 1.35; color: var(--muted); max-width: 760px; }
+  .ipad { position: absolute; left: 126px; top: 318px; width: 780px; height: 1032px; border-radius: 46px; background: #141817; padding: 14px; box-shadow: 0 36px 80px rgba(10,26,23,.22), 0 0 0 1.5px #2c3331 inset; }
+  .ipad img.screen { width: 752px; height: 1003px; border-radius: 33px; display: block; object-fit: cover; }
+</style>
+</head>
+<body>
+<script>
+const shots = '../../build/app-store-screenshots/iPad-Pro-13-inch-M5/';
+const screens = {
+  1: ['Dictate', 'Speak.<br><span class="accent">LemmeType writes it.</span>', 'Tap Start Dictating and talk the way you normally do.', '01-ready'],
+  2: ['Always visible', 'You always know<br><span class="accent">when it’s listening.</span>', 'Tap Stop when you’re done. Leaving the app stops it too.', '02-recording'],
+  3: ['Review', 'Read it<br><span class="accent">before you use it.</span>', 'On supported devices, pick a tone. Your original is always kept.', '03-review'],
+  4: ['Copy', 'Copy it<br><span class="accent">into any app.</span>', 'Paste it into Mail, Notes or any chat. Nothing is sent for you.', '04-copied'],
+  5: ['Privacy', 'Private<br><span class="accent">by default.</span>', 'English dictation runs on your iPad. No account, no ads, no tracking.', '06-privacy'],
+};
+const [eyebrow, title, sub, file] = screens[(location.hash || '#1').slice(1)] || screens[1];
+document.body.innerHTML = `<div class="caption"><div class="eyebrow"><img src="icon.svg" alt="">${eyebrow}</div><h1>${title}</h1><p class="sub">${sub}</p></div>
+  <div class="ipad"><img class="screen" src="${shots}${file}.png" alt=""></div>`;
+</script>
+</body>
+</html>

@@ -87,11 +87,12 @@ periods there.
 | Age rating | Answer **None / No** to every question → **4+**. Apple's questionnaire changes: read each question again in App Store Connect before answering |
 | Price | Free to download. In-app purchase: LemmeType Pro, auto-renewing monthly subscription, US$1.99 with a 7-day free trial (section 3a). Apple sets the other countries' prices |
 | In-App Purchases | Yes (the subscription) |
+| Other platforms | Off: "iPhone and iPad Apps on Apple Silicon Macs" and "Apple Vision Pro" in Pricing and Availability. 1.0.0 is iPhone and iPad only (ADR 0026 addendum 2026-11-30) |
 | Terms of Use URL (EULA) | https://lemmetype.com/terms |
 | Privacy Policy URL | https://lemmetype.com/privacy |
 | Support URL | https://lemmetype.com/support |
 | Marketing URL | https://lemmetype.com/ |
-| Copyright | 2026 <your legal name or company> (the seller name App Store Connect shows) |
+| Copyright | 2026 LemmeType |
 | Version | 1.0.0 (build from `Config/Version.xcconfig`) |
 
 The pages are the `LemmeType-Web` repository, deployed on Vercel at lemmetype.com; the app links the same pages
@@ -99,44 +100,47 @@ The pages are the `LemmeType-Web` repository, deployed on Vercel at lemmetype.co
 
 **Promotional text (≤ 170):**
 
-> Speak, check, copy. In Local mode your voice becomes text on your iPhone or iPad and never leaves it. Try free for 7 days.
+> Talk, and LemmeType types it right where your cursor is, in Messages, Mail, Notes, or any chat. Press the Action Button, speak, and tap Send. Try it free for 7 days.
+
+The listing leads with typing into the app you are already using (the keyboard and Action Button, as on
+lemmetype.com), not with copying text out of LemmeType. The subtitle stays "Private voice to text".
 
 **Keywords (≤ 100, comma-separated, no spaces):**
 
-> dictation,speech to text,voice typing,transcribe,dictate,offline,private,voice notes,talk to text
+> dictation,speech to text,keyboard,talk to text,dictate,email,message,reply,offline,private,Telugu
 
 Do not add other apps' or companies' names (Guideline 2.3.7): no "Siri", "Whisper",
-"ChatGPT", "Apple".
+"ChatGPT", "Apple", "WhatsApp". The description says "your chat apps" for the same reason.
 
 **Description:**
 
-> LemmeType turns your voice into text, privately, on your iPhone or iPad.
+> LemmeType types for you. Speak in Messages, Mail, Notes, or your chat apps, and your words appear right where your cursor is. You read it, then tap Send.
 >
-> Tap Start Dictating, speak, and tap Stop. LemmeType writes what you said and lets you read it before you copy it into any app: Messages, Mail, Notes, or anything else.
+> TYPE IN ANY APP ON iPHONE
+> • Add the LemmeType keyboard once. It doesn't need Full Access.
+> • In any text field, press the Action Button and speak. Press it again, and the text goes where you were typing.
+> • No Action Button? Use Back Tap or the Shortcuts app.
+> • Nothing is ever sent for you. You always tap Send yourself.
+> • A Live Activity shows whenever the microphone is on.
+>
+> SAY IT YOUR WAY
+> • Clean mode removes the "uh"s and keeps your correction when you change your mind mid-sentence.
+> • Exact mode keeps every word as you said it.
+> • Message mode, your own modes, and vocabulary for names and terms.
+> • On supported devices, choose a Casual or Professional tone, rewritten on your device. The original is always kept.
+>
+> SPEAK TELUGU, GET ENGLISH
+> • Optional Cloud mode understands Telugu, English words and all, and writes it in English.
 >
 > PRIVATE BY DESIGN
 > • Local mode turns your voice into text on your device. It never leaves it, and it works in Airplane Mode.
 > • Cloud speech is optional and off until you turn it on. It sends only the recording of that dictation to LemmeType's server and its speech provider in India, and neither keeps it.
+> • The keyboard has no Full Access, no microphone, and no network.
 > • No LemmeType account, no ads, no analytics, no tracking.
 > • The recording is deleted as soon as the text is ready.
-> • Copied text stays on this device and is removed after the time you choose.
 >
-> WRITE THE WAY YOU WANT
-> • Exact: your words as you said them.
-> • Clean: removes filler words and tidies punctuation.
-> • Message mode, your own modes, and vocabulary for the names and terms you use.
-> • On supported devices, an on-device model can adjust the tone. You always see the original too.
->
-> START FASTER
-> • Start dictating from the Action Button, Back Tap, or the Shortcuts app.
-> • With the LemmeType keyboard, text you dictate with the Action Button goes straight into the app you were using.
->
-> CHOOSE YOUR ENGINE
-> • Apple's on-device speech recognition works right away.
-> • Or download an open-source speech model (78 to 488 MB) that stays on your device.
-> • Cloud speech (optional) adds Telugu, and can translate it into English.
->
-> LemmeType understands English on your device, and Telugu through Cloud speech.
+> ON iPAD, OR INSIDE THE APP
+> • Tap Start Dictating, speak, and copy the text into any app.
 >
 > SUBSCRIPTION
 > • LemmeType Pro is US$1.99 a month after a 7-day free trial, in your App Store currency. It includes Local dictation and a monthly allowance of Cloud speech.
@@ -144,7 +148,7 @@ Do not add other apps' or companies' names (Guideline 2.3.7): no "Siri", "Whispe
 > • Terms of Use: https://lemmetype.com/terms
 > • Privacy Policy: https://lemmetype.com/privacy
 >
-> So the microphone is never left on, a recording stops when you leave the app, when a call comes in, or after five minutes. A recording you start with the Action Button stays visible in a Live Activity until you stop it.
+> So the microphone is never left on; a recording stops when you leave the app, when a call comes in, or after five minutes. A recording you start with the Action Button stays visible in a Live Activity until you stop it.
 
 **What's New (1.0.0):**
 
@@ -203,20 +207,32 @@ Update this section, the manifest, and the privacy policy together in the same c
 - **Contact:** your name, phone, and email (App Review only).
 - **Notes** (paste as is):
 
-> LemmeType is a voice-to-text app. It has no account or sign-in. Everything is turned into text on the device.
+> LemmeType is a voice-to-text app. Its main use is typing what you say into the app you are already using, through its own keyboard. It has no account or sign-in. In Local mode, everything is turned into text on the device.
 >
-> To test dictation:
-> 1. Tap "Start Dictating". A short explanation appears; tap Continue. iOS then asks for the microphone and for Speech Recognition — please allow both (the app uses Apple's on-device speech recognition).
+> Please start the free trial first (see Subscription below).
+>
+> To test dictation inside the app:
+> 1. Tap "Start Dictating". A short explanation appears; tap Continue. iOS then asks for the microphone and for Speech Recognition — please allow both.
 > 2. Speak an English sentence and tap Stop.
 > 3. Read the text and tap Copy, then paste it in Notes.
+>
+> To test typing into another app (iPhone; the steps are also in the app under Settings › Dictate in Any App):
+> 1. Add the keyboard: Settings › General › Keyboard › Keyboards › Add New Keyboard › LemmeType. It does not ask for Full Access.
+> 2. Choose how to start "Dictate Anywhere":
+>    - On an iPhone with an Action Button: Settings › Action Button › Shortcut › Choose a Shortcut › LemmeType › "Dictate Anywhere".
+>    - On any iPhone: in LemmeType, Settings › Dictate in Any App › Add Back Tap Shortcut, then Add Shortcut; then Settings › Accessibility › Touch › Back Tap › Double Tap › "Dictate Anywhere".
+>    - Or run "Dictate Anywhere" from the Shortcuts app.
+> 3. Open Notes or Messages, tap in a text field, and switch to the LemmeType keyboard with the globe key.
+> 4. Press the Action Button (or double-tap the back of the iPhone). A Live Activity shows that the microphone is on, and the keyboard shows "Listening…". You stay in Notes. Speak an English sentence, then press again to stop.
+> 5. The text is typed into that field. LemmeType never sends a message: you tap Send yourself.
+>
+> The iPhone must be unlocked. The LemmeType app makes the recording; the keyboard only receives the finished text from the app's App Group and types it. The keyboard has typing keys, does not request Full Access, has no network access, and cannot use the microphone.
 >
 > Subscription: LemmeType Pro is an auto-renewing monthly subscription with a 7-day free trial. The first launch shows the offer once; it is also in Settings › Subscription. A Sandbox Apple Account can start the trial. Without a trial or subscription, recording is not available; Settings, Restore Purchases, Manage Subscription, Export and Delete All Local Data stay available. Terms of Use and Privacy Policy are linked on the offer and in Settings › About.
 >
 > Cloud speech (optional, off by default): Settings › Cloud speech › Turn On Cloud Speech…, then agree to the screen that explains it. Create or edit a mode, choose the Cloud engine and Telugu, and dictate. Only the recording of that dictation is sent, to LemmeType's server (speech-gateway-production-lgnfoz4hqa-el.a.run.app) and from there to a speech provider in India; neither keeps the audio or the text. Local modes never use the network. Cloud speech is part of the subscription (a monthly allowance).
 >
 > Privacy: Local speech recognition runs on the device only (SFSpeechRecognizer with requiresOnDeviceRecognition, or an open-source model on the device). The app declares Audio Data, Purchases, and Other Usage Data (App Functionality) in its App Privacy answers for Cloud speech and the subscription.
->
-> Keyboard: the LemmeType keyboard has typing keys. When you dictate with the Action Button, it shows a recording view and inserts the finished text into the field that was open when recording started. It does not request Full Access, has no network access, and cannot use the microphone.
 >
 > Optional: Settings › Models offers open-source Whisper speech models (MIT licence, from huggingface.co). They are model weights (data, not code), downloaded only after the user confirms the size, and verified by SHA-256.
 >
@@ -230,19 +246,46 @@ Update this section, the manifest, and the privacy policy together in the same c
 
 ## 6. Screenshots
 
-`scripts/make-app-store-screenshots.sh` writes them to `build/app-store-screenshots/`:
+Version 1.0 uses **drawn iPhone screenshots** that lead with typing into other apps, **real iPad screens with
+captions**, and a **product page header** and **search results** image. `scripts/render-app-store-art.sh` renders
+all of them from `Design/AppStoreScreenshots/` into `build/app-store-screenshots/drawn/` and checks each size.
 
-| Set | Device | Size | Screens (cloud scope) |
+| Asset | Size | Source | Notes |
 |---|---|---|---|
-| iPhone 6.9" (required) | iPhone 18 Pro Max | 1320 × 2868 | ready, recording, review, copied, settings, privacy, subscription offer |
-| iPad 13" (required, the app runs on iPad) | iPad Pro 13-inch (M5) | 2064 × 2752 | same |
+| Product page header | 3840 × 1646 PNG (21:9) | `art.html#header` | Key art inside the safe area, 1646 × 661 at (1097, 493) |
+| Search results | 3840 × 2560 (3:2) | `art.html#search` | Key art inside the safe area, 2168 × 1030 at (836, 765) |
 
-They are the real screens (the UI-test build, with a fixed sentence standing in for speech, taken with
-`SCOPE=cloud`, which adds the Cloud speech switch, `07-cloud-speech`) and the standard 9:41 status bar. Upload 3–6 per set, in order.
+Apple's creative-asset rules: no prices, discounts, URLs, or ©; no other platforms' logos; no alpha channel.
+Open `art.html?guides#header` (or `#search`) in a browser to see the safe area.
+
+**iPhone 6.3" (required since 2026; App Store Connect uses it for every iPhone size), 1206 × 2622.**
+`scripts/render-app-store-art.sh` renders `Design/AppStoreScreenshots/iphone.html` (screens `#1`–`#6`, in the
+style of lemmetype.com) with headless Chrome to `build/app-store-screenshots/drawn/iphone-6.3/`:
+
+| # | Caption | Shows |
+|---|---|---|
+| 1 | Talk. It types for you. | A chat with the dictated reply in the message field |
+| 2 | One press. Then just talk. | Action Button, the Live Activity timer, the keyboard's "Listening…" view |
+| 3 | Right where you were typing. | An email with the dictated text in its body |
+| 4 | Change your mind mid-sentence. | Clean mode: "Tuesday, sorry, Thursday" becomes "Thursday at 2?" |
+| 5 | Speak Telugu. Send English. | Cloud mode: Telugu speech, English text in the chat |
+| 6 | Private by default. | Local mode, deleted recordings, the keyboard's limits, no account |
+
+The keyboard, its "Listening…" view (13 bars), and the Live Activity follow `App/LemmeTypeKeyboard` and
+`App/LemmeTypeiOSWidgets`; the chat and mail apps are illustrations, not other companies' apps. Keep every caption
+true to the build: no languages that are not available yet, no speed claims. Change a screen in the HTML and render again.
+
+**iPad 13" (required, the app runs on iPad), 2064 × 2752.** Dictate Anywhere (Action Button, Back Tap) is iPhone only, so
+the iPad set shows the in-app flow: `ipad.html` (#1–#5: dictate, listening, review, copy, privacy) frames the real
+iPad screens with captions. `scripts/make-app-store-screenshots.sh` (with `SCOPE=cloud`) makes those screens first, in
+`build/app-store-screenshots/`: the UI-test build, with a fixed sentence standing in for speech. The iPad status bar
+shows the real date. The Cloud speech and Settings screens are left out (the Settings screen shows a test renewal date).
 The subscription offer shows the price from the fake service, which uses the same name, price, and trial as
 `Config/LemmeType.storekit` (and so as App Store Connect); `AppStoreScreenshotsUITests.testCaptureThePaywall`
-fails if the price differs. Version 1.0 uses the `SCOPE=cloud` set.
-Check the required sizes in App Store Connect when you upload.
+fails if the price differs.
+
+Uploaded on 2026-11-30 for 1.0: iPhone drawn screens 1–6, iPad captioned screens 1–5, the header, and the search
+results image. Check the required sizes in App Store Connect when you upload.
 
 ## 7. Before submitting: checks a person must do
 
@@ -307,7 +350,10 @@ app that asks for Accessibility to control other apps is the kind App Review ask
 questions about. Shipping the Mac app there now would risk exactly the review feedback
 this release avoids.
 
-**For 1.0.0 the Mac app is released by Developer ID: signed, notarized, and downloaded
+**Update 2026-11-30: 1.0.0 ships no Mac build at all** (ADR 0026 addendum 2026-11-30, which also lists how
+the Mac can come back). The rest of this section is the reasoning that still applies.
+
+**The earlier plan was a Developer ID release: signed, notarized, and downloaded
 from GitHub Releases** (ADR 0026, `docs/release/runbook.md`). It is not reviewed by App
 Review; it needs the same Apple Developer Program membership for the certificate.
 A Mac App Store version is a separate project: run MA-61 (sandboxed build, does insertion
@@ -328,7 +374,7 @@ provider (ADR 0031, "Staying replaceable") means closing gates 1, 2, and 4 again
 | 2. No retention and no training on the provider's production account | Sarvam dashboard, as an Owner: Settings › Organisation › General › model training **off**; Settings › Workspace › Data policy › **No retention (0 days)**. Screenshots of both, linked here. Until then Sarvam keeps API data indefinitely by default | Open |
 | 3. How keys reach the app | The gateway holds the key; no key in the app ([ADR 0033](../decisions/0033-speech-gateway.md), `LegacyCloudKeyEraser`) | Closed |
 | 4. The 34-sentence Telugu–English test | The result, linked here, run against the production gateway | Open |
-| 5. Production gateway live | `speech-gateway` deployed as `production` (its runbook), `appAppleId` set, App Store Server Notifications URLs set, and `LEMMETYPE_GATEWAY_HOST` set to its host. Progress 2026-11-27: deployed (run 46018027474), host set, and `appAppleId: 6836193229` set and redeployed (speech-gateway #4, run 46032809753, revision `speech-gateway-production-00002-xqg`); left: the App Store Server Notifications URLs in App Store Connect | Open |
+| 5. Production gateway live | `speech-gateway` deployed as `production` (its runbook), `appAppleId` set, App Store Server Notifications URLs set, and `LEMMETYPE_GATEWAY_HOST` set to its host. Progress 2026-11-27: deployed (run 46018027474), host set, and `appAppleId: 6836193229` set and redeployed (speech-gateway #4, run 46032809753, revision `speech-gateway-production-00002-xqg`); App Store Server Notifications URLs (Production and Sandbox) seen set in App Store Connect on 2026-11-30 | Closed |
 | 6. Documents say what is true | Network allowlist, threat model (T-25…T-28), privacy checklist, App Store labels, policy, in-app text, and brief updated in E13-S8 (`docs/backlog/reviews/epic-13-s8-agreement.md`) | Closed |
 
 ### 9.1 Switching to the cloud scope
@@ -341,8 +387,8 @@ Done on 2026-11-27 (branch `release/ios-cloud-1.0`) for version 1.0:
 - [x] This document: `Release scope: **cloud**`; sections 3, 4, 5, and 7 carry the Cloud text.
 - [x] `docs/privacy-policy.md`, `docs/support.md`, and https://lemmetype.com: Cloud speech described as available,
   without naming the speech provider; the policy commits to no retention and no training by the provider.
-- [ ] App Store Server Notifications: set the URL for **Production** and **Sandbox** to the gateway's
-  `/v1/apple/notifications` (ADR 0033, E13-S2), **Version 2** (gate 5). The app's Apple ID, 6836193229, is in the
+- [x] App Store Server Notifications: set the URL for **Production** and **Sandbox** to the gateway's
+  `/v1/apple/notifications` (ADR 0033, E13-S2), **Version 2** (gate 5). Both URLs seen set in App Store Connect on 2026-11-30 (the notification version was not checked). The app's Apple ID, 6836193229, is in the
   gateway's `apps.yaml` (`appAppleId`), deployed 2026-11-27.
-- [ ] The subscription's description in App Store Connect mentions the Cloud speech allowance (section 3a).
+- [x] The subscription's description in App Store Connect mentions the Cloud speech allowance (section 3a): "On-device voice to text, plus monthly Cloud speech" (2026-11-30).
 - [ ] `SCOPE=cloud scripts/make-app-store-screenshots.sh`, then `make ios-appstore-check` passes.
