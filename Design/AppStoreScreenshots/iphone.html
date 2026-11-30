@@ -202,8 +202,7 @@ const screens = {
           <div class="item"><span class="ic"><svg width="22" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="1" width="22" height="14" rx="3"/><path d="M5 5h2M9 5h2M13 5h2M17 5h2M7 11h10" stroke-linecap="round"/></svg></span><div><strong>A keyboard that can’t listen</strong><span>No Full Access, no microphone and no network. It only types your finished text.</span></div></div>
           <div class="item"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6M3 3l18 18"/></svg></span><div><strong>No account, no ads, no tracking</strong><span>No sign-in, no analytics, no advertising.</span></div></div>
           <div class="item"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><div><strong>You see it first</strong><span>Nothing is sent for you. Delete All Local Data clears what LemmeType keeps.</span></div></div>
-        </div>
-        <p class="foot" style="bottom:34px;font-size:12px">Privacy policy: lemmetype.com/privacy</p>`,
+        </div>`,
 };
 const n = (location.hash || '#1').slice(1);
 document.getElementById('art').innerHTML = (screens[n] || screens[1])();

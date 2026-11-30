@@ -87,6 +87,7 @@ periods there.
 | Age rating | Answer **None / No** to every question → **4+**. Apple's questionnaire changes: read each question again in App Store Connect before answering |
 | Price | Free to download. In-app purchase: LemmeType Pro, auto-renewing monthly subscription, US$1.99 with a 7-day free trial (section 3a). Apple sets the other countries' prices |
 | In-App Purchases | Yes (the subscription) |
+| Other platforms | Off: "iPhone and iPad Apps on Apple Silicon Macs" and "Apple Vision Pro" in Pricing and Availability. 1.0.0 is iPhone and iPad only (ADR 0026 addendum 2026-11-30) |
 | Terms of Use URL (EULA) | https://lemmetype.com/terms |
 | Privacy Policy URL | https://lemmetype.com/privacy |
 | Support URL | https://lemmetype.com/support |
@@ -245,7 +246,17 @@ Update this section, the manifest, and the privacy policy together in the same c
 
 ## 6. Screenshots
 
-Version 1.0 uses **drawn iPhone screenshots** that lead with typing into other apps, and the **real iPad screens**.
+Version 1.0 uses **drawn iPhone screenshots** that lead with typing into other apps, **real iPad screens with
+captions**, and a **product page header** and **search results** image. `scripts/render-app-store-art.sh` renders
+all of them from `Design/AppStoreScreenshots/` into `build/app-store-screenshots/drawn/` and checks each size.
+
+| Asset | Size | Source | Notes |
+|---|---|---|---|
+| Product page header | 3840 × 1646 PNG (21:9) | `art.html#header` | Key art inside the safe area, 1646 × 661 at (1097, 493) |
+| Search results | 3840 × 2560 (3:2) | `art.html#search` | Key art inside the safe area, 2168 × 1030 at (836, 765) |
+
+Apple's creative-asset rules: no prices, discounts, URLs, or ©; no other platforms' logos; no alpha channel.
+Open `art.html?guides#header` (or `#search`) in a browser to see the safe area.
 
 **iPhone 6.3" (required since 2026; App Store Connect uses it for every iPhone size), 1206 × 2622.**
 `scripts/render-app-store-art.sh` renders `Design/AppStoreScreenshots/iphone.html` (screens `#1`–`#6`, in the
@@ -265,14 +276,16 @@ The keyboard, its "Listening…" view (13 bars), and the Live Activity follow `A
 true to the build: no languages that are not available yet, no speed claims. Change a screen in the HTML and render again.
 
 **iPad 13" (required, the app runs on iPad), 2064 × 2752.** Dictate Anywhere (Action Button, Back Tap) is iPhone only, so
-the iPad set stays the real in-app screens. `scripts/make-app-store-screenshots.sh` (with `SCOPE=cloud`) writes them to
-`build/app-store-screenshots/`: the UI-test build, with a fixed sentence standing in for speech and the standard 9:41 status bar.
+the iPad set shows the in-app flow: `ipad.html` (#1–#5: dictate, listening, review, copy, privacy) frames the real
+iPad screens with captions. `scripts/make-app-store-screenshots.sh` (with `SCOPE=cloud`) makes those screens first, in
+`build/app-store-screenshots/`: the UI-test build, with a fixed sentence standing in for speech. The iPad status bar
+shows the real date. The Cloud speech and Settings screens are left out (the Settings screen shows a test renewal date).
 The subscription offer shows the price from the fake service, which uses the same name, price, and trial as
 `Config/LemmeType.storekit` (and so as App Store Connect); `AppStoreScreenshotsUITests.testCaptureThePaywall`
 fails if the price differs.
 
-Uploaded on 2026-11-30 for 1.0: iPhone drawn screens 1–6; iPad 01-ready, 02-recording, 03-review, 06-privacy,
-07-cloud-speech, 08-paywall. Check the required sizes in App Store Connect when you upload.
+Uploaded on 2026-11-30 for 1.0: iPhone drawn screens 1–6, iPad captioned screens 1–5, the header, and the search
+results image. Check the required sizes in App Store Connect when you upload.
 
 ## 7. Before submitting: checks a person must do
 
@@ -337,7 +350,10 @@ app that asks for Accessibility to control other apps is the kind App Review ask
 questions about. Shipping the Mac app there now would risk exactly the review feedback
 this release avoids.
 
-**For 1.0.0 the Mac app is released by Developer ID: signed, notarized, and downloaded
+**Update 2026-11-30: 1.0.0 ships no Mac build at all** (ADR 0026 addendum 2026-11-30, which also lists how
+the Mac can come back). The rest of this section is the reasoning that still applies.
+
+**The earlier plan was a Developer ID release: signed, notarized, and downloaded
 from GitHub Releases** (ADR 0026, `docs/release/runbook.md`). It is not reviewed by App
 Review; it needs the same Apple Developer Program membership for the certificate.
 A Mac App Store version is a separate project: run MA-61 (sandboxed build, does insertion
