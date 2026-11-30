@@ -48,9 +48,9 @@ final class AppStoreScreenshotsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["settings.language"].firstMatch.waitForExistence(timeout: 10))
         capture("05-settings")
 
-        // The list creates rows lazily; Privacy is below the first screen.
-        app.swipeUp()
+        // The list creates rows lazily; Privacy is below the first screen (further down with Cloud speech).
         let privacy = app.descendants(matching: .any)["settings.privacy"].firstMatch
+        for _ in 0..<6 where !privacy.isHittable { app.swipeUp() }
         XCTAssertTrue(privacy.waitForExistence(timeout: 5))
         privacy.tap()
         Thread.sleep(forTimeInterval: 0.8)
