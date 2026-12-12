@@ -101,3 +101,26 @@ audio again and never sends text anywhere. The mode's own tone shows the first r
 model; Cancel or a failure goes back to the review. The review keeps its kind, so a translation keeps
 *Translate Again*. Telugu and mixed text get no tone choices: Apple's on-device model does not support
 them, and a cloud model would need text to leave the device, which ADR 0031 does not allow.
+
+## Addition: Original, Casual, and Formal (issue #189, 2026-12-12)
+
+This replaces the three tones of E12-S5 on iPhone and iPad. The Mac is unchanged.
+
+- **`ToneChoice`** (Domain): *Original* is the words in the language that was spoken, never rewritten or
+  translated. *Casual* and *Formal* are English, rewritten on the device. Formal is stored as
+  `Tone.professional`, so saved modes need no migration. Neutral and Friendly are no longer offered; a saved
+  Friendly mode runs as Casual.
+- **Default tone** (`AppPreferences.defaultTone`) applies to modes with no style of their own. `HandheldMode`
+  (pure) combines it with the mode when recording starts, and only where `RecordingCoordinator(offersToneChoices:)` is
+  on. Exact Dictation always starts on Original. Modes with a style of their own (Proper English, an email mode)
+  keep it.
+- **New installs** start in Clean Writing with Formal (`startHandheldInstall`). After an update the default tone is
+  unset, every mode works as before, and Settings shows *Not set* until the user chooses.
+- **The review** (`RecordingCoordinator+Review`) shows the choice that the text on screen belongs to. A plain
+  translation, or a rewrite that keeps the speaker's tone, is none of them. A rewrite that did not apply shows as
+  Original with the reason.
+- **Between languages** (`RecordingCoordinator+SpokenLanguage`) the recording is recognised again, after asking when
+  that uploads it. `DictationSession.styleOverride` carries the choice, also for Exact Dictation, because the user asked
+  for it. Once both texts exist they are kept in memory and the recording is deleted.
+- **Without Apple Intelligence** Casual and Formal are disabled and Original still works. A Formal default gives the
+  English words and the reason. Sending text to a cloud model is a separate decision (issue #196).

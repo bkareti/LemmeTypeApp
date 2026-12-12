@@ -6,7 +6,7 @@ import Testing
 @testable import Audio
 @testable import UI
 
-/// E12-S5: choosing Neutral, Casual, or Professional for English text on the review screen.
+/// E12-S5 and #189: Original, Casual, and Formal for English speech on the review screen.
 @MainActor
 struct RecordingCoordinatorToneTests {
     private let source = FakeAudioSource()
@@ -50,15 +50,16 @@ struct RecordingCoordinatorToneTests {
                 notice: notice), engine: .cloud)
     }
 
-    @Test func anEnglishReviewOffersToneAndStartsAtTheModesTone() async {
+    @Test func anEnglishReviewOffersTheThreeChoicesAndStartsOnOriginal() async {
         defer { cleanUp() }
         processor.script([held(.reviewText)])
         let coordinator = makeCoordinator()
         await speak(coordinator)
 
-        #expect(coordinator.canChangeReviewTone)
-        #expect(coordinator.reviewTone == .neutral)
-        #expect(RecordingCoordinator.reviewToneChoices == [.neutral, .casual, .professional])
+        #expect(coordinator.canChooseReviewTone)
+        #expect(coordinator.reviewChoice == .original)
+        #expect(ToneChoice.allCases.allSatisfy(coordinator.canChoose))
+        #expect(!ToneChoice.allCases.contains(where: coordinator.needsUpload), "the words are in memory")
     }
 
     @Test func casualRewritesTheWordsBeforeAnyRewriteAndKeepsTheReview() async {
@@ -75,7 +76,7 @@ struct RecordingCoordinatorToneTests {
         #expect(coordinator.attention == .reviewText)
         #expect(coordinator.reviewText == "hey, can you send it?")
         #expect(coordinator.reviewOriginal == "can you send it")
-        #expect(coordinator.reviewTone == .casual)
+        #expect(coordinator.reviewChoice == .casual)
         #expect(copier.copied.isEmpty, "nothing is copied by a tone change")
     }
 
@@ -89,9 +90,9 @@ struct RecordingCoordinatorToneTests {
         let coordinator = makeCoordinator(language: "te")
         await speak(coordinator)
         let choices = coordinator.attentionActions
-        #expect(coordinator.canChangeReviewTone, "the translation is English")
+        #expect(coordinator.canChooseReviewTone, "the translation is English")
 
-        coordinator.changeReviewTone(.professional)
+        coordinator.changeReviewTone(.formal)
         await coordinator.settle()
 
         #expect(processor.restylings.first?.language == "en")
@@ -109,27 +110,14 @@ struct RecordingCoordinatorToneTests {
         coordinator.changeReviewTone(.casual)
         await coordinator.settle()
 
-        coordinator.changeReviewTone(.neutral)
+        coordinator.changeReviewTone(.original)
         await coordinator.settle()
 
         #expect(processor.restylings.count == 1)
         #expect(coordinator.reviewText == "can you send it")
         #expect(coordinator.reviewOriginal == nil)
-        #expect(coordinator.reviewTone == .neutral)
+        #expect(coordinator.reviewChoice == .original)
         #expect(coordinator.attention == .reviewText)
-    }
-
-    @Test func toneIsNotOfferedForTextThatIsNotEnglish() async {
-        defer { cleanUp() }
-        processor.script([held(.reviewText, "నేను file పంపుతాను")])
-        let coordinator = makeCoordinator(language: "te")
-        await speak(coordinator)
-
-        #expect(!coordinator.canChangeReviewTone)
-        coordinator.changeReviewTone(.casual)
-        await coordinator.settle()
-        #expect(processor.restylings.isEmpty)
-        #expect(coordinator.reviewText == "నేను file పంపుతాను")
     }
 
     @Test func aRejectedRewriteKeepsTheWordsWithANotice() async {
@@ -146,6 +134,7 @@ struct RecordingCoordinatorToneTests {
         #expect(coordinator.reviewText == "can you send it")
         #expect(coordinator.reviewNotice == .meaningChanged([.numberChanged]))
         #expect(coordinator.reviewOriginal == nil, "nothing to compare when no rewrite applied")
+        #expect(coordinator.reviewChoice == .original, "the words on screen are the original ones")
     }
 
     @Test func copyCopiesTheTextOnScreenAfterAToneChange() async {
@@ -175,7 +164,7 @@ struct RecordingCoordinatorToneTests {
 
         #expect(coordinator.attention == .reviewText)
         #expect(coordinator.reviewText == "can you send it")
-        #expect(coordinator.reviewTone == .neutral)
+        #expect(coordinator.reviewChoice == .original)
     }
 
     @Test func aFailedRewriteGoesBackToTheReview() async {
@@ -184,12 +173,12 @@ struct RecordingCoordinatorToneTests {
         let coordinator = makeCoordinator()
         await speak(coordinator)
 
-        coordinator.changeReviewTone(.professional)
+        coordinator.changeReviewTone(.formal)
         await coordinator.settle()
 
         #expect(coordinator.attention == .reviewText)
         #expect(coordinator.reviewText == "can you send it")
-        #expect(coordinator.reviewTone == .neutral)
+        #expect(coordinator.reviewChoice == .original)
     }
 
     @Test func regenerateKeepsTheChosenTone() async {
@@ -202,7 +191,7 @@ struct RecordingCoordinatorToneTests {
         ])
         let coordinator = makeCoordinator()
         await speak(coordinator)
-        coordinator.changeReviewTone(.professional)
+        coordinator.changeReviewTone(.formal)
         await coordinator.settle()
 
         coordinator.perform(.regenerate)
@@ -211,6 +200,92 @@ struct RecordingCoordinatorToneTests {
         #expect(processor.regenerations.isEmpty)
         #expect(processor.restylings.map(\.style) == [professional, professional])
         #expect(coordinator.reviewText == "Would you send it?")
-        #expect(coordinator.reviewTone == .professional)
+        #expect(coordinator.reviewChoice == .formal)
+    }
+
+    // MARK: A tone from the start (#189)
+
+    private let formal = StyleOptions(tone: .professional)
+
+    private func makeFormalCoordinator(mode: DictationModeID = .clean) -> RecordingCoordinator {
+        let preferences = FakePreferences(writingMode: .clean)
+        preferences.dictationMode = mode
+        preferences.defaultTone = .formal
+        return RecordingCoordinator(
+            capture: AudioCaptureService(
+                source: source, storage: storage,
+                permissions: FakePermissions(statuses: [.microphone: .granted])),
+            processor: processor, feedback: feedback, preferences: preferences, textCopier: copier,
+            finishedDisplay: .milliseconds(50), failureDisplay: .milliseconds(50), offersToneChoices: true)
+    }
+
+    @Test func originalThenFormalAgainShowsTheFirstFormalResultWithoutTheModel() async {
+        defer { cleanUp() }
+        processor.script([toned("Could you please send it?", style: formal)])
+        let coordinator = makeFormalCoordinator()
+        await speak(coordinator)
+        #expect(processor.styles == [formal], "the default tone reached the session")
+        #expect(coordinator.reviewChoice == .formal)
+
+        coordinator.changeReviewTone(.original)
+        await coordinator.settle()
+        #expect(coordinator.reviewText == "can you send it")
+        #expect(coordinator.reviewChoice == .original)
+        #expect(coordinator.attention == .reviewText)
+
+        coordinator.changeReviewTone(.formal)
+        await coordinator.settle()
+        #expect(coordinator.reviewText == "Could you please send it?")
+        #expect(coordinator.reviewChoice == .formal)
+        #expect(processor.restylings.isEmpty && processor.regenerations.isEmpty)
+        #expect(processor.consumed.count == 1, "English speech never needs the recording again")
+    }
+
+    @Test func aFormalDefaultThatCannotRunShowsTheWordsAndTheReason() async {
+        defer { cleanUp() }
+        processor.script([toned("", style: formal, notice: .unavailable(.notEnabled))])
+        let coordinator = makeFormalCoordinator()
+        await speak(coordinator)
+
+        #expect(coordinator.reviewText == "can you send it")
+        #expect(coordinator.reviewNotice == .unavailable(.notEnabled))
+        #expect(coordinator.reviewChoice == .original)
+    }
+
+    @Test func exactDictationStartsOnOriginalUnderAFormalDefault() async {
+        defer { cleanUp() }
+        processor.script([held(.reviewText)])
+        let coordinator = makeFormalCoordinator(mode: .exact)
+        await speak(coordinator)
+
+        #expect(processor.styles == [StyleOptions.none])
+        #expect(coordinator.reviewChoice == .original)
+    }
+
+    @Test func aRewriteThatKeepsTheSpeakersToneIsNoneOfTheChoices() async {
+        defer { cleanUp() }
+        let grammar = StyleOptions(correctsGrammar: true)
+        processor.script([toned("Can you send it?", style: grammar)])
+        let coordinator = makeFormalCoordinator(mode: .properEnglish)
+        await speak(coordinator)
+
+        #expect(processor.styles == [grammar], "a mode with its own style keeps it")
+        #expect(coordinator.reviewChoice == nil)
+        coordinator.changeReviewTone(.original)
+        await coordinator.settle()
+        #expect(coordinator.reviewText == "can you send it")
+    }
+
+    @Test func theMacIgnoresADefaultTone() async {
+        defer { cleanUp() }
+        let preferences = FakePreferences(writingMode: .clean)
+        preferences.defaultTone = .formal
+        let mac = RecordingCoordinator(
+            capture: AudioCaptureService(
+                source: source, storage: storage,
+                permissions: FakePermissions(statuses: [.microphone: .granted])),
+            processor: processor, feedback: feedback, preferences: preferences)
+        await speak(mac)
+        #expect(processor.styles == [StyleOptions.none])
     }
 }

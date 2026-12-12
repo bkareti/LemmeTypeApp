@@ -135,6 +135,36 @@ struct CloudSpeechGateTests {
         #expect(sent.contains("name=\"language\"\r\n\r\nte"))
     }
 
+    /// #189: with Original as the default tone, the ready-made Cloud mode asks for the words as spoken.
+    @Test func originalAsksForATranscriptionAndKeepsEachScript() async throws {
+        defer { fixtures.removeAll() }
+        let mixed = "నేను office కి వస్తున్నాను"
+        let transport = FakeCloudSpeechTransport([
+            .respond(status: 200, body: try JSONEncoder().encode(["text": mixed]))
+        ])
+        let recording = try fixtures.make(.tone(seconds: 1), language: "te")
+        let handheld = HandheldMode(
+            .cloudAnyLanguageToEnglish, defaultTone: .original, language: "te", preferredOutput: .original)
+        let pipeline = TranscriptionPipeline(
+            engines: [engine(transport, consent: FakeCloudSpeechConsent(gateway.id))], delivery: FakeTextDelivery(),
+            reviewsEveryResult: true)
+
+        let outcome = await pipeline.process(
+            DictationSession(
+                audio: recording.audio, target: nil, mode: handheld.mode.writingMode, dictationMode: handheld.mode,
+                language: "te", speechOutput: handheld.speechOutput,
+                enginePreference: EnginePreference(selected: .cloud))
+        ) { _ in }
+
+        guard case .needsAttention(.reviewSpokenText(let language), _, _, let text?) = outcome else {
+            Issue.record("expected the spoken text, got \(outcome)")
+            return
+        }
+        #expect(language == "te" && text == mixed)
+        let sent = String(bytes: transport.requests.first?.body ?? Data(), encoding: .isoLatin1) ?? ""
+        #expect(sent.contains("name=\"task\"\r\n\r\ntranscribe"))
+    }
+
     private func session(for recording: RecognitionRequest, output: SpeechOutput = .original)
         -> DictationSession
     {

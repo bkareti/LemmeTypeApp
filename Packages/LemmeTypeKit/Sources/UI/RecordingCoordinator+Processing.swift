@@ -81,6 +81,7 @@ extension RecordingCoordinator {
         case .needsAttention(let issue, let engine, let alternatives, let transcript):
             guard machine.handle(.processingNeedsAttention(issue)) else { return }
             if let engine { session?.engine = engine }
+            hasRecording = hasRecording && issue != .reviewText  // the pipeline deleted it
             pendingTranscript = transcript
             forgetRewriteIfNewResult(issue)
             attentionActions = issue.actions(alternatives: alternatives).filter(isOffered)
@@ -132,6 +133,7 @@ extension RecordingCoordinator {
     /// recording are no longer offered.
     public func discardRecordingKeepingText() {
         session?.discardAudio()
+        hasRecording = false
         attentionActions.removeAll { action in
             switch action {
             case .retry, .useEngine, .useLanguage, .saveAudio: true
@@ -143,6 +145,7 @@ extension RecordingCoordinator {
     /// Deletes the kept recording and transcript.
     func discardSession() {
         session?.discardAudio()
+        hasRecording = false
         session = nil
         pendingTranscript = nil
         pendingReview = nil

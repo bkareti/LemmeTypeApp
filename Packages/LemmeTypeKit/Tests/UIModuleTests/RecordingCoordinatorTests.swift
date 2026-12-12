@@ -208,6 +208,7 @@ final class RecordingSpy: DictationProcessing {
         var preferences: [EnginePreference] = []
         var languages: [String] = []
         var outputs: [SpeechOutput] = []
+        var styles: [StyleOptions] = []
         var languageIssue: DictationIssue?
         var libraries: [PersonalizationLibrary] = []
         var outcomes: [DictationOutcome] = []
@@ -226,6 +227,8 @@ final class RecordingSpy: DictationProcessing {
     var preferences: [EnginePreference] { state.withLock { $0.preferences } }
     var languages: [String] { state.withLock { $0.languages } }
     var outputs: [SpeechOutput] { state.withLock { $0.outputs } }
+    /// The style each recognition ran with (#189).
+    var styles: [StyleOptions] { state.withLock { $0.styles } }
     var libraries: [PersonalizationLibrary] { state.withLock { $0.libraries } }
     var deliveries: [String] { state.withLock { $0.deliveries } }
     /// The texts rewritten again by Regenerate (E10-S4).
@@ -270,6 +273,7 @@ final class RecordingSpy: DictationProcessing {
             state.preferences.append(session.enginePreference)
             state.languages.append(session.language)
             state.outputs.append(session.speechOutput)
+            state.styles.append(session.style)
             state.libraries.append(session.personalization)
             let next =
                 state.outcomes.isEmpty ? DictationOutcome.delivered(.accessibility) : state.outcomes.removeFirst()

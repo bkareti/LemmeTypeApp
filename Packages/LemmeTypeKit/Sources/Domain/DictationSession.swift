@@ -51,6 +51,10 @@ public struct DictationSession: Identifiable, Sendable {
     public var language: String
     /// Original text or English, captured when recording started (E9-S3).
     public var speechOutput: SpeechOutput
+    /// The style chosen on the review screen when the recording is recognised again (#189). It
+    /// replaces the mode's, also for Exact Dictation: the user asked for this text to be rewritten,
+    /// or, with ``StyleOptions/none``, not to be.
+    public var styleOverride: StyleOptions?
     /// The engine choice in Settings when recording started.
     public let enginePreference: EnginePreference
     /// `nil` until the pipeline picks one; retries reuse it.
@@ -89,6 +93,9 @@ public struct DictationSession: Identifiable, Sendable {
         self.personalization = personalization
         self.createdAt = createdAt
     }
+
+    /// The style that runs for this session.
+    public var style: StyleOptions { styleOverride ?? dictationMode.effectiveStyle }
 
     /// Text near the cursor captured for formatting at activation, if allowed.
     public var formattingContext: CursorContext? {
@@ -155,6 +162,10 @@ public enum DictationIssue: Equatable, Sendable {
     /// Plain dictated text to read before it is copied; only on a platform that
     /// cannot insert into other apps (E8-S6).
     case reviewText
+    /// Like ``reviewText``, in this language instead of English (a code, or ``SpokenLanguages/automatic``
+    /// when it is not known). The recording is kept while it is reviewed, because English can only
+    /// be made from the recording (#189).
+    case reviewSpokenText(language: String)
     /// Dictation needs an active trial or subscription; nothing was recorded (E13-S5).
     case subscriptionRequired(EntitlementBlockReason)
 
@@ -172,6 +183,7 @@ public enum DictationIssue: Equatable, Sendable {
         case .reviewTranslation: "review.translation"
         case .reviewRewrite(let notice): notice.map { "review.\($0.identifier)" } ?? "review.rewrite"
         case .reviewText: "review.text"
+        case .reviewSpokenText: "review.spoken-text"
         case .subscriptionRequired(let reason): "subscription.\(reason.rawValue)"
         }
     }
@@ -224,7 +236,7 @@ extension DictationIssue {
             return [.discard]
         case .recognitionFailed(.languageUncertain), .languageUnavailable, .reviewTranslation:
             return languageActions
-        case .reviewRewrite, .reviewText:
+        case .reviewRewrite, .reviewText, .reviewSpokenText:
             return reviewActions
         case .recognitionFailed(let error) where error.isRetryable:
             return [.retry] + switchEngine + [.saveAudio, .discard]

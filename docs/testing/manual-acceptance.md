@@ -897,8 +897,20 @@ Use a physical iPhone with Dynamic Island and the Dictate Anywhere shortcut on B
 
 **MA-82 Cloud mode hears any supported language and writes English (E12-S8)**
 Use a physical iPhone, a build whose gateway routes `auto` (staging first), Cloud speech on, and the "Any Language to English (Cloud)" mode as the default. Record the device, iOS version, build, gateway, and result for each step.
-1. Say one sentence each in Telugu, Kannada, Hindi, Tamil, and English. Each comes back as correct English. The English sentence is not offered "Show in …" (it was not translated).
+1. Say one sentence each in Telugu, Kannada, Hindi, Tamil, and English. Each comes back as correct English. For the English sentence, choosing Original does not ask to send the recording again (it was not translated).
 2. Say one sentence that mixes Telugu and English ("రేపు team meeting ఉంది, please join on time"). It comes back as one English sentence with the English words kept.
 3. Say a one-word reply ("సరే"). Record what comes back: short clips are where detection is weakest.
 4. With a Whisper multilingual model installed, turn Cloud speech off in Settings and dictate in the Cloud mode. Nothing records on the device: the message says Cloud speech is not on, and no "Download a model" appears.
 5. On a gateway without the `auto` route, dictate in the Cloud mode: the message says Cloud speech doesn't offer this language yet, and no model download is suggested.
+
+**MA-83 Original, Casual, and Formal on a real iPhone (#189)**
+Use a physical iPhone that supports Apple Intelligence, with Cloud speech on. Record the device, iOS version, build, gateway, and result for each step.
+1. Delete and reinstall the app. Settings shows Writing mode Clean Writing and Default tone Formal. Dictate in English: the review shows a formal rewrite with Formal selected.
+2. Choose Original: your own words appear at once and nothing asks to send the recording. Choose Formal again: the same rewrite returns at once.
+3. Set Default tone to Original, use the Cloud mode, and say "రేపు team meeting ఉంది, please join on time". Telugu words are in Telugu script and English words in English letters.
+4. Choose Formal. A question asks before the recording is sent again. Cancel keeps the text. Choose Formal again and Send Again: formal English appears. Switching between Original and Formal no longer asks.
+5. Repeat step 3, turn on Airplane Mode, and choose Formal: the Telugu text stays, with a reason. Turn Airplane Mode off and try again: it works.
+6. Set Default tone to Formal. With Notes in front, dictate in English with the Action Button, five times in a row. Record whether each text typed by the keyboard is formal: iOS may limit the on-device model in the background. Plain English is the expected fallback.
+7. Turn Apple Intelligence off and dictate in English. Casual and Formal are dimmed with the reason, Original works, and the text is your own words.
+8. Update from the previous version with Exact Dictation chosen: the mode is still Exact, and Default tone says Not set.
+9. With VoiceOver on, each choice is read with its name and whether it is selected.

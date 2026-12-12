@@ -173,15 +173,7 @@
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("quick.notice")
                 }
-                ReviewLanguageSwitch(model: model)
-                if model.canCompareWithOriginal {
-                    Button(
-                        model.showsOriginal
-                            ? String(localized: "Show Rewrite", bundle: .module)
-                            : String(localized: "Show Original", bundle: .module), action: model.toggleOriginal
-                    )
-                    .accessibilityIdentifier("quick.compare")
-                }
+                compareButton
                 Button {
                     Task { await model.copy() }
                 } label: {
@@ -204,6 +196,20 @@
                 Text(reviewFootnote)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+        }
+
+        @ViewBuilder private var compareButton: some View {
+            if model.canCompareWithOriginal {
+                Button(
+                    model.showsOriginal
+                        ? String(localized: "Show Rewrite", bundle: .module)
+                        : String(
+                            localized: "Show Before Rewrite", bundle: .module,
+                            comment: "Review button: show the words as they were before the tone was applied"),
+                    action: model.toggleOriginal
+                )
+                .accessibilityIdentifier("quick.compare")
             }
         }
 

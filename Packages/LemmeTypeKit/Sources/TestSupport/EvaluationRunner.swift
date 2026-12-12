@@ -154,7 +154,7 @@
                 ("delivered", delivered)
             case .needsAttention(let issue, _, _, let transcript):
                 switch issue {
-                case .reviewTranslation, .reviewText: (issue.identifier, transcript)
+                case .reviewTranslation, .reviewText, .reviewSpokenText: (issue.identifier, transcript)
                 default: (issue.identifier, nil)
                 }
             case .review(let review, _):

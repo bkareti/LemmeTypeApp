@@ -223,7 +223,7 @@ extension DictationIssue {
     /// A finished result waiting to be read, rather than a problem.
     fileprivate var isTextForReview: Bool {
         switch self {
-        case .reviewText, .reviewTranslation, .reviewRewrite: true
+        case .reviewText, .reviewSpokenText, .reviewTranslation, .reviewRewrite: true
         default: false
         }
     }

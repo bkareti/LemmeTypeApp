@@ -29,6 +29,14 @@ struct ModesSettingsModelTests {
         #expect(makeModel(preferences: FakePreferences(writingMode: .exact)).0.currentDefault == .exact)
     }
 
+    @Test func theDefaultToneIsUnsetUntilChosenAndThenPersists() {
+        let preferences = FakePreferences()
+        let (model, _) = makeModel(preferences: preferences)
+        #expect(model.defaultTone == nil, "an updated app keeps what its modes did")
+        model.setDefaultTone(.original)
+        #expect(model.defaultTone == .original && preferences.defaultTone == .original)
+    }
+
     @Test func choosingTheDefaultPersistsIt() {
         let preferences = FakePreferences()
         let (model, _) = makeModel(preferences: preferences)

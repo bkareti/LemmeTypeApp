@@ -50,7 +50,7 @@ extension DictationIssue {
             String(
                 localized: "Read the translation. Nothing is inserted until you choose Insert or Copy.",
                 bundle: .module)
-        case .reviewText:
+        case .reviewText, .reviewSpokenText:
             String(
                 localized: "Read your dictation. It is copied only when you choose Copy, and never sent.",
                 bundle: .module)

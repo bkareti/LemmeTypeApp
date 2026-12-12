@@ -19,6 +19,10 @@ public protocol AppPreferences: AnyObject, Sendable {
     /// The default dictation mode (E4-S5); without a stored value, the
     /// built-in mode matching ``writingMode``.
     var dictationMode: DictationModeID { get set }
+    /// The tone of a dictation on iPhone and iPad, for modes that set no style of their own (#189).
+    /// `nil` until it is chosen or a new install sets it: every mode then works as it did before. The
+    /// Mac app never sets it.
+    var defaultTone: ToneChoice? { get set }
     /// The user's recognition engine; `nil` means Automatic.
     var selectedEngine: RecognitionEngineID? { get set }
     /// Use another ready engine, without asking, when the selected one isn't

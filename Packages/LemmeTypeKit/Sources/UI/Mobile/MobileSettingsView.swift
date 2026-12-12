@@ -62,7 +62,8 @@
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("settings.language.status")
                     }
-                    if dictation.speechOutputChoices.count > 1 {
+                    // Once a default tone is chosen, it decides whether the text is English.
+                    if dictation.speechOutputChoices.count > 1, modes.defaultTone == nil {
                         Picker(
                             String(localized: "Text you get", bundle: .module),
                             selection: Binding(get: { dictation.speechOutput }, set: { dictation.setSpeechOutput($0) })
@@ -84,6 +85,7 @@
                         ForEach(modes.modes) { mode in Text(mode.name).tag(mode.id) }
                     }
                     .accessibilityIdentifier("settings.mode")
+                    defaultTone
                 }
                 Section(String(localized: "On this device", bundle: .module)) {
                     NavigationLink(String(localized: "Models", bundle: .module)) { ModelsSettingsView(model: models) }
@@ -134,6 +136,36 @@
             .task { await dictation.refresh() }
         }
 
+        /// The tone of every dictation whose mode names none (#189).
+        @ViewBuilder private var defaultTone: some View {
+            Picker(
+                String(
+                    localized: "Default tone", bundle: .module,
+                    comment: "iPhone and iPad: the tone of a dictation unless a mode or the user chooses another"),
+                selection: Binding(get: { modes.defaultTone }, set: { if let tone = $0 { modes.setDefaultTone(tone) } })
+            ) {
+                if modes.defaultTone == nil {
+                    Text(
+                        String(
+                            localized: "Not set", bundle: .module,
+                            comment: "No default tone was chosen yet, so every mode works as before")
+                    ).tag(ToneChoice?.none)
+                }
+                ForEach(ToneChoice.allCases, id: \.self) { choice in
+                    Text(choice.displayName).tag(Optional(choice))
+                }
+            }
+            .accessibilityIdentifier("settings.default-tone")
+            Text(
+                String(
+                    localized:
+                        "Original keeps your words in the language you speak. Casual and Formal give you English, rewritten on this device. Exact Dictation always starts with Original.",
+                    bundle: .module)
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+
         static func name(of lifetime: CopiedTextLifetime) -> String {
             let minutes = lifetime.rawValue / 60
             return String(
@@ -157,7 +189,7 @@
                         usesCloudSpeech
                             ? String(
                                 localized:
-                                    "Recorded only while the recording is showing, and deleted when the text is ready or you cancel. Modes that use Cloud speech send it online to be turned into text; others keep it on this device.",
+                                    "Recorded only while the recording is showing, and deleted when the text is ready or you cancel. If you can still switch the text to another language, it is deleted when you copy or discard the text. Modes that use Cloud speech send it online to be turned into text; others keep it on this device.",
                                 bundle: .module)
                             : String(
                                 localized:

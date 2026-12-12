@@ -1,26 +1,26 @@
 import Domain
 import Foundation
 
-/// A review in one language: what is shown, the first result, and its tone (E12-S6).
+/// A review in one language: what is shown, the first result, and the style it was asked in (E12-S6).
 struct ReviewLanguageState {
     var snapshot: ReviewSnapshot
     let first: ReviewSnapshot?
-    let tone: Tone?
+    let styleOverride: StyleOptions?
 }
 
-/// The translation and the text in the spoken language, once each has been shown, so
-/// switching back needs no new upload (E12-S6). In memory only; never logged.
+/// The English text and the text in the spoken language, once each has been shown, so
+/// switching back needs no new upload (E12-S6, #189). In memory only; never logged.
 struct ReviewLanguages {
     var translation: ReviewLanguageState?
     var spoken: ReviewLanguageState?
     var showsSpoken = false
-    /// Why the last attempt to get the spoken-language text failed.
+    /// Why the last attempt to get the text in the other language failed.
     var failure: DictationIssue?
 }
 
-/// Showing a translation's recording in the language that was spoken (E12-S6): the same
-/// recording is recognised again with output *original*, for example Telugu with English
-/// words kept in English (Sarvam `codemix` behind the gateway).
+/// Switching a review between English and the language that was spoken (E12-S6, #189): the same
+/// recording is recognised again, for example as Telugu with English words kept in English
+/// (Sarvam `codemix` behind the gateway). Once both texts exist the recording is deleted.
 extension RecordingCoordinator {
     /// The spoken language of the translation under review, or `nil` when it was detected.
     public var reviewSpokenLanguage: String? {
@@ -29,28 +29,28 @@ extension RecordingCoordinator {
     }
 
     /// A translation is under review and its spoken-language text can be shown: already
-    /// fetched, or the recording is still kept (Translate Again is offered).
+    /// fetched, or the recording is still kept.
     public var canShowSpokenLanguage: Bool {
-        guard attention == .reviewTranslation, reviewChange == nil, session?.purpose == .dictation else { return false }
-        return reviewLanguages.spoken != nil || attentionActions.contains(.retry)
+        guard attention?.isReviewOfText == true, showsTranslation, reviewChange == nil,
+            session?.purpose == .dictation
+        else { return false }
+        return reviewLanguages.spoken != nil || hasRecording
     }
 
-    /// Showing the spoken-language text sends the recording to the cloud again.
-    public var spokenLanguageNeedsUpload: Bool {
-        reviewLanguages.spoken == nil && session?.engine?.isCloud == true
-    }
-
-    /// The spoken-language text is shown and the translation is one tap away.
+    /// The spoken-language text is shown and the English text is one tap away.
     public var canShowEnglishTranslation: Bool {
         reviewLanguages.showsSpoken && reviewLanguages.translation != nil && reviewChange == nil
     }
 
-    /// Why the spoken-language text could not be fetched, while the translation is shown again.
-    public var spokenLanguageFailure: DictationIssue? { reviewLanguages.failure }
-
-    public func showSpokenLanguage() {
-        enqueue { $0.switchToSpokenLanguage() }
+    /// The English text is a plain translation: none of the tone choices leads back to it.
+    public var isEnglishWithoutToneChoice: Bool {
+        guard canShowEnglishTranslation, let english = reviewLanguages.translation?.snapshot else { return false }
+        guard let review = english.review, review.isRewritten else { return true }
+        return ToneChoice(rewrittenIn: review.style.tone) == nil
     }
+
+    /// Why the text in the other language could not be fetched, while the earlier one is shown again.
+    public var reviewLanguageFailure: DictationIssue? { reviewLanguages.failure }
 
     public func showEnglishTranslation() {
         enqueue { $0.switchToEnglishTranslation() }
@@ -63,19 +63,17 @@ extension RecordingCoordinator {
     private func currentLanguageState() -> ReviewLanguageState? {
         guard let attention else { return nil }
         return ReviewLanguageState(
-            snapshot: ReviewSnapshot(
-                issue: attention, transcript: pendingTranscript, review: pendingReview, actions: attentionActions),
-            first: reviewFirst, tone: reviewTone)
+            snapshot: snapshotOfReview(attention), first: reviewFirst, styleOverride: session?.styleOverride)
     }
 
     private func restore(_ state: ReviewLanguageState, output: SpeechOutput) {
         session?.speechOutput = output
+        session?.styleOverride = state.styleOverride
         show(state.snapshot)
         reviewFirst = state.first
-        reviewTone = state.tone
     }
 
-    private func switchToSpokenLanguage() {
+    func switchToSpokenLanguage() {
         guard canShowSpokenLanguage, var next = session, let translation = currentLanguageState() else { return }
         reviewLanguages.failure = nil
         reviewLanguages.translation = translation
@@ -88,49 +86,91 @@ extension RecordingCoordinator {
         reviewChange = .spokenLanguage(translation: translation)
         beginRetry()
         next.speechOutput = .original
+        next.styleOverride = StyleOptions.none  // Original is never rewritten, whatever the mode says
         session = next
         startProcessing(next)
     }
 
-    private func switchToEnglishTranslation() {
+    func switchToEnglishTranslation() {
         guard canShowEnglishTranslation, let english = reviewLanguages.translation else { return }
         reviewLanguages.spoken = currentLanguageState()
         reviewLanguages.showsSpoken = false
         restore(english, output: .english)
     }
 
+    /// Recognises the kept recording again as English in `tone`, when the review began in
+    /// another language (#189).
+    func requestEnglish(in tone: Tone) {
+        guard hasRecording, var next = session, let spoken = currentLanguageState() else { return }
+        guard machine.handle(.retry) else { return }
+        reviewLanguages.failure = nil
+        reviewChange = .english(spoken: spoken)
+        beginRetry()
+        var style = next.style
+        style.tone = tone
+        next.styleOverride = style
+        next.speechOutput = .english
+        session = next
+        startProcessing(next)
+    }
+
     /// Ends the recognition in the spoken language: shows its text, or the translation again
     /// with the reason when it failed or was cancelled.
     func finishSpokenLanguage(_ outcome: DictationOutcome, translation: ReviewLanguageState) {
-        let shown: ReviewSnapshot
-        switch outcome {
-        case .needsAttention(let issue, _, _, let transcript?) where issue.isReviewOfText:
-            shown = ReviewSnapshot(
-                issue: issue, transcript: transcript, review: nil,
-                actions: issue.actions(alternatives: []).filter(isOffered))
-        case .review(let review, _):
-            let issue = DictationIssue.reviewRewrite(review.notice)
-            shown = ReviewSnapshot(
-                issue: issue, transcript: review.text, review: review,
-                actions: issue.actions(alternatives: []).filter(isOffered))
-        default:
-            if case .needsAttention(let issue, _, _, _) = outcome { reviewLanguages.failure = issue }
+        guard case .needsAttention(let issue, _, _, let transcript?) = outcome, issue.isReviewOfText else {
             reviewLanguages.translation = nil
-            restore(translation, output: .english)
-            finishSession(displayFor: attentionDisplay)
+            returnToReview(translation, output: .english, after: outcome)
             return
         }
-        // The recording is deleted once the spoken-language text is in, so the
-        // translation can no longer be made again.
         var english = translation
         english.snapshot = translation.snapshot.withoutRecordingActions()
         reviewLanguages.translation = english
         reviewLanguages.showsSpoken = true
-        show(shown)
-        reviewFirst = shown
-        reviewTone = session?.dictationMode.effectiveStyle.tone
+        present(
+            ReviewSnapshot(
+                issue: issue, transcript: transcript, review: nil,
+                actions: issue.actions(alternatives: []).filter(isOffered)))
+    }
+
+    /// Ends the recognition as English: shows the rewrite, or the spoken text again with the reason.
+    func finishEnglish(_ outcome: DictationOutcome, spoken: ReviewLanguageState) {
+        let issue: DictationIssue
+        let text: String
+        var review: DictationReview?
+        switch outcome {
+        case .review(let rewritten, _):
+            (issue, text, review) = (.reviewRewrite(rewritten.notice), rewritten.text, rewritten)
+        case .needsAttention(let plain, _, _, let transcript?) where plain.isReviewOfText:
+            (issue, text) = (plain, transcript)  // a snippet is never rewritten
+        default:
+            returnToReview(spoken, output: .original, after: outcome)
+            return
+        }
+        reviewLanguages.spoken = spoken
+        reviewLanguages.showsSpoken = false
+        present(
+            ReviewSnapshot(
+                issue: issue, transcript: text, review: review,
+                actions: issue.actions(alternatives: []).filter(isOffered)
+            ).withoutRecordingActions())
+    }
+
+    private func returnToReview(
+        _ state: ReviewLanguageState, output: SpeechOutput, after outcome: DictationOutcome
+    ) {
+        if case .needsAttention(let issue, _, _, _) = outcome { reviewLanguages.failure = issue }
+        restore(state, output: output)
+        finishSession(displayFor: attentionDisplay)
+    }
+
+    /// Shows the text in the other language. Both texts exist now, so the recording is deleted.
+    private func present(_ snapshot: ReviewSnapshot) {
+        session?.discardAudio()
+        hasRecording = false
+        show(snapshot)
+        reviewFirst = snapshot
         feedback.announce(
-            String(localized: "Dictation needs your attention. \(shown.issue.userMessage)", bundle: .module))
+            String(localized: "Dictation needs your attention. \(snapshot.issue.userMessage)", bundle: .module))
         finishSession(displayFor: attentionDisplay)
     }
 }

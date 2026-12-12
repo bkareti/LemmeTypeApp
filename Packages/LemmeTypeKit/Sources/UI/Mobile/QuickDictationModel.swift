@@ -95,7 +95,7 @@ public final class QuickDictationModel {
 
     private func reviewKind(of issue: DictationIssue) -> ReviewKind? {
         switch issue {
-        case .reviewText: .dictation
+        case .reviewText, .reviewSpokenText: .dictation
         case .reviewTranslation: .translation
         case .reviewRewrite: .rewrite
         default: nil
@@ -118,25 +118,29 @@ public final class QuickDictationModel {
         return nil
     }
 
-    // MARK: Tone (E12-S5)
+    // MARK: Original, Casual, Formal (E12-S5, E12-S6, #189)
 
-    /// The tones offered for English text under review.
-    public var toneChoices: [Tone] { RecordingCoordinator.reviewToneChoices }
+    /// The choices offered for a dictation under review, in order.
+    public var toneChoices: [ToneChoice] { ToneChoice.allCases }
 
-    /// The tone row is shown only for English text: Telugu and mixed text keep their tone.
-    public var canChangeTone: Bool { recorder.canChangeReviewTone }
+    public var canChangeTone: Bool { recorder.canChooseReviewTone }
 
-    /// The tone of the text on screen; `nil` when it is none of ``toneChoices``.
-    public var selectedTone: Tone? { recorder.reviewTone }
+    /// The choice the text on screen belongs to; `nil` when it is none of ``toneChoices``.
+    public var selectedTone: ToneChoice? { recorder.reviewChoice }
 
-    /// Whether choosing a tone can work on this device now.
+    /// Whether Casual and Formal can work on this device now.
     public var isToneReady: Bool { toneAvailability?.isReady == true }
 
-    /// Why the tone row is disabled, or `nil` while it can be used or is still being checked.
+    /// Whether `choice` can be picked. Original needs no model, so it works without Apple Intelligence.
+    public func isOffered(_ choice: ToneChoice) -> Bool {
+        (choice == .original || isToneReady) && recorder.canChoose(choice)
+    }
+
+    /// Why Casual and Formal are disabled, or `nil` while they can be used or are still being checked.
     public var toneUnavailableMessage: String? {
         guard let toneAvailability, !toneAvailability.isReady else { return nil }
         return String(
-            localized: "Tone changes aren’t available: \(toneAvailability.rewriteReason)", bundle: .module,
+            localized: "Casual and Formal aren’t available: \(toneAvailability.rewriteReason)", bundle: .module,
             comment: "Under the disabled tone choices on the review screen; the reason is a short sentence")
     }
 
@@ -148,39 +152,19 @@ public final class QuickDictationModel {
         toneAvailability = await rewriterAvailability(SpokenLanguages.english.code)
     }
 
-    public func chooseTone(_ tone: Tone) {
-        guard isToneReady else { return }
-        recorder.changeReviewTone(tone)
+    /// Showing `choice` sends the recording to the cloud again: ask first.
+    public func needsUpload(for choice: ToneChoice) -> Bool { recorder.needsUpload(for: choice) }
+
+    public func chooseTone(_ choice: ToneChoice) {
+        guard isOffered(choice) else { return }
+        recorder.changeReviewTone(choice)
     }
 
-    // MARK: Spoken language (E12-S6)
+    /// The plain translation is one tap away, and no tone choice leads back to it.
+    public var canShowEnglish: Bool { recorder.isEnglishWithoutToneChoice }
 
-    /// A translation is shown and the text in the spoken language can be shown instead.
-    public var canShowSpokenLanguage: Bool { recorder.canShowSpokenLanguage }
-
-    /// The spoken-language text is shown and the translation is one tap away.
-    public var canShowEnglish: Bool { recorder.canShowEnglishTranslation }
-
-    /// Showing the spoken language sends the recording to the cloud again: ask first.
-    public var spokenLanguageNeedsUpload: Bool { recorder.spokenLanguageNeedsUpload }
-
-    /// "Show in Telugu", or "Show in Original Language" when the language was detected.
-    public var showSpokenLanguageTitle: String {
-        guard let language = recorder.reviewSpokenLanguage else {
-            return String(
-                localized: "Show in Original Language", bundle: .module,
-                comment: "Review button: show the text in the language that was spoken, not translated")
-        }
-        let name = DictationSettingsModel.settingLanguageName(language)
-        return String(
-            localized: "Show in \(name)", bundle: .module,
-            comment: "Review button: show the text in the spoken language; the value is a language name such as Telugu")
-    }
-
-    /// Why the spoken-language text could not be shown; the translation is on screen again.
-    public var spokenLanguageFailureMessage: String? { recorder.spokenLanguageFailure?.userMessage }
-
-    public func showSpokenLanguage() { recorder.showSpokenLanguage() }
+    /// Why the text in the other language could not be shown; the earlier text is on screen again.
+    public var languageFailureMessage: String? { recorder.reviewLanguageFailure?.userMessage }
 
     public func showEnglish() { recorder.showEnglishTranslation() }
 

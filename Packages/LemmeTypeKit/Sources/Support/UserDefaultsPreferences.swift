@@ -71,6 +71,11 @@ public final class UserDefaultsPreferences: AppPreferences, @unchecked Sendable 
         set { defaults.set(newValue.rawValue, forKey: Key.dictationMode) }
     }
 
+    public var defaultTone: ToneChoice? {
+        get { defaults.string(forKey: Key.defaultTone).flatMap(ToneChoice.init(rawValue:)) }
+        set { defaults.set(newValue?.rawValue, forKey: Key.defaultTone) }
+    }
+
     public var selectedEngine: RecognitionEngineID? {
         get { defaults.string(forKey: Key.selectedEngine).map(RecognitionEngineID.init(rawValue:)) }
         set { defaults.set(newValue?.rawValue, forKey: Key.selectedEngine) }
@@ -169,6 +174,7 @@ public final class UserDefaultsPreferences: AppPreferences, @unchecked Sendable 
         static let speechOutput = "speechOutput"
         static let writingMode = "writingMode"
         static let dictationMode = "dictationMode"
+        static let defaultTone = "defaultTone"
         static let selectedEngine = "selectedEngine"
         static let clipboardFallback = "clipboardFallback"
         static let fallsBackToReadyEngine = "fallsBackToReadyEngine"
