@@ -10,7 +10,7 @@ extension TranscriptionPipeline {
     ) async -> String {
         let language = transcript.language
         let before = writtenBeforeStyle(transcript.text, language: language, session: session, run: &run)
-        let style = session.dictationMode.effectiveStyle
+        let style = session.style
         guard !before.isFinal else { return before.text }
         guard !style.isNone else { return finished(before.text, language: language, session: session) }
 
@@ -19,7 +19,9 @@ extension TranscriptionPipeline {
         let start = ContinuousClock.now
         let result = await applyStyle(style, to: before.text, language: language)
         run.rewriting = ContinuousClock.now - start
-        run.review = review(of: result, original: original, language: language, style: style, session: session)
+        run.review = review(
+            of: result, original: original, language: language, style: style, session: session,
+            isTranslation: Self.wasTranslated(transcript, task: Self.task(for: session), session: session))
         return run.review?.text ?? original
     }
 
@@ -29,7 +31,7 @@ extension TranscriptionPipeline {
         _ original: String, for session: DictationSession,
         updates: @escaping @Sendable (ProcessingUpdate) -> Void
     ) async -> DictationOutcome {
-        let style = session.dictationMode.effectiveStyle
+        let style = session.style
         guard !style.isNone else { return .cancelled }
         updates(.phase(.rewriting))
         return await rewriteForReview(
@@ -99,16 +101,18 @@ extension TranscriptionPipeline {
     }
 
     private func review(
-        of result: StyleResult, original: String, language: String, style: StyleOptions, session: DictationSession
+        of result: StyleResult, original: String, language: String, style: StyleOptions, session: DictationSession,
+        isTranslation: Bool = false
     ) -> DictationReview {
         switch result {
         case .rewritten(let rewritten):
             DictationReview(
                 text: finished(rewritten, language: language, session: session), original: original,
-                language: language, style: style)
+                language: language, style: style, isTranslation: isTranslation)
         case .kept(let notice):
             DictationReview(
-                text: original, original: original, language: language, style: style, notice: notice)
+                text: original, original: original, language: language, style: style, notice: notice,
+                isTranslation: isTranslation)
         }
     }
 }

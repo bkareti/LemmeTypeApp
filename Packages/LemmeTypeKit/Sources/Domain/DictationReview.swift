@@ -48,15 +48,19 @@ public struct DictationReview: Equatable, Sendable {
     public let style: StyleOptions
     /// Set when the rewrite did not apply; ``text`` then equals ``original``.
     public let notice: RewriteNotice?
+    /// ``original`` is an English translation of speech in another language (#189).
+    public let isTranslation: Bool
 
     public init(
-        text: String, original: String, language: String, style: StyleOptions, notice: RewriteNotice? = nil
+        text: String, original: String, language: String, style: StyleOptions, notice: RewriteNotice? = nil,
+        isTranslation: Bool = false
     ) {
         self.text = text
         self.original = original
         self.language = language
         self.style = style
         self.notice = notice
+        self.isTranslation = isTranslation
     }
 
     /// Whether ``text`` is a rewrite.

@@ -10,11 +10,24 @@ struct SessionSettings: Sendable {
     let enginePreference: EnginePreference
     let personalization: PersonalizationLibrary
 
-    init(preferences: any AppPreferences, library: PersonalizationLibrary, target: ActivationTarget?) {
-        resolved = ModeResolver.resolve(
+    /// `offersToneChoices`: an iPhone or iPad, where Original, Casual, and Formal apply (#189).
+    init(
+        preferences: any AppPreferences, library: PersonalizationLibrary, target: ActivationTarget?,
+        offersToneChoices: Bool = false
+    ) {
+        let chosen = ModeResolver.resolve(
             bundleIdentifier: target?.bundleIdentifier, defaultMode: preferences.dictationMode, library: library)
-        language = resolved.mode.language ?? preferences.dictationLanguage
-        speechOutput = resolved.mode.speechOutput ?? preferences.speechOutput
+        language = chosen.mode.language ?? preferences.dictationLanguage
+        if offersToneChoices {
+            let handheld = HandheldMode(
+                chosen.mode, defaultTone: preferences.defaultTone, language: language,
+                preferredOutput: preferences.speechOutput)
+            resolved = ResolvedMode(mode: handheld.mode, source: chosen.source)
+            speechOutput = handheld.speechOutput
+        } else {
+            resolved = chosen
+            speechOutput = chosen.mode.speechOutput ?? preferences.speechOutput
+        }
         enginePreference = EnginePreference(
             selected: resolved.mode.engine ?? preferences.selectedEngine,
             fallsBackAutomatically: preferences.fallsBackToReadyEngine)
@@ -31,6 +44,11 @@ struct SessionSettings: Sendable {
 }
 
 extension RecordingCoordinator {
+    func currentSettings(target: ActivationTarget?) -> SessionSettings {
+        SessionSettings(
+            preferences: preferences, library: personalization(), target: target, offersToneChoices: offersToneChoices)
+    }
+
     /// The current session's audio goes to the cloud (ADR 0031), so the screen says so.
     public var isUsingCloudSpeech: Bool { activeSettings?.enginePreference.selected?.isCloud == true }
 

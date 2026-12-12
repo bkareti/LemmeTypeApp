@@ -21,6 +21,7 @@ public final class FakePreferences: AppPreferences {
         var voiceEditShortcut: KeyboardShortcut?
         var contextExcludedApplications: [String]
         var speechOutput: SpeechOutput = .original
+        var defaultTone: ToneChoice?
         var whisperModel: WhisperModelChoice = .automatic
         var performanceProfile: PerformanceProfile = .automatic
         var modelIdleUnload: IdleUnloadPolicy = .default
@@ -124,6 +125,11 @@ public final class FakePreferences: AppPreferences {
     public var dictationMode: DictationModeID {
         get { values.withLock { $0.dictationMode ?? DictationMode.builtIn(for: $0.writingMode).id } }
         set { values.withLock { $0.dictationMode = newValue } }
+    }
+
+    public var defaultTone: ToneChoice? {
+        get { values.withLock { $0.defaultTone } }
+        set { values.withLock { $0.defaultTone = newValue } }
     }
 
     public var selectedEngine: RecognitionEngineID? {

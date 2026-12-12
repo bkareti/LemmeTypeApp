@@ -32,6 +32,32 @@ final class QuickDictationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["quick.record"].exists)
     }
 
+    /// #189: exactly Original, Casual, and Formal, starting on the words as spoken.
+    func testTheReviewOffersOriginalCasualAndFormal() {
+        app.buttons["quick.record"].tap()
+        XCTAssertTrue(app.buttons["quick.stop"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        app.buttons["quick.stop"].tap()
+        let result = app.staticTexts["quick.result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+
+        let choices = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'quick.tone.'"))
+        XCTAssertEqual(choices.allElementsBoundByIndex.map(\.label), ["Original", "Casual", "Formal"])
+        let original = app.buttons["quick.tone.original"]
+        let formal = app.buttons["quick.tone.professional"]
+        XCTAssertTrue(original.isSelected)
+
+        formal.tap()
+        XCTAssertTrue(app.buttons["quick.compare"].waitForExistence(timeout: 5))
+        XCTAssertTrue(formal.isSelected)
+        XCTAssertEqual(app.buttons["quick.compare"].label, "Show Before Rewrite")
+        XCTAssertEqual(result.label, "HELLO FROM LEMMETYPE", "the fake rewriter answers in capitals")
+
+        original.tap()
+        XCTAssertTrue(app.buttons["quick.compare"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(result.label, "hello from lemmetype")
+    }
+
     func testCancelLeavesNothingToReview() {
         let record = app.buttons["quick.record"]
         XCTAssertTrue(record.waitForExistence(timeout: 10))
@@ -89,6 +115,8 @@ final class QuickDictationUITests: XCTestCase {
         // List rows are exposed as different element types by iOS version, so look by identifier.
         func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any)[identifier].firstMatch }
         XCTAssertTrue(element("settings.language").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("settings.default-tone").waitForExistence(timeout: 5))
+        for _ in 0..<3 where !element("settings.models").exists { app.swipeUp() }
         XCTAssertTrue(element("settings.models").exists)
 
         // The list creates rows lazily, and the Subscription section pushes the rest below the first screen.

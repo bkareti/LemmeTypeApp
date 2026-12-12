@@ -11,22 +11,27 @@ struct ReviewSnapshot {
 
     /// The words before any rewrite: what a newly chosen tone is applied to.
     var wordsBeforeRewrite: String? { review?.original ?? transcript }
+
+    /// English made from speech in another language, rewritten or not (#189).
+    var isTranslation: Bool { issue == .reviewTranslation || review?.isTranslation == true }
 }
 
 /// A change to the review that is being processed, and what to show again if it does
 /// not finish (E12-S5).
 enum ReviewChange {
-    /// `replacesFirst`: a Regenerate in the mode's own style, whose result becomes the first one.
-    case tone(previous: ReviewSnapshot, previousTone: Tone?, replacesFirst: Bool)
+    /// `replacesFirst`: a Regenerate of the first result, whose result becomes the first one.
+    case tone(previous: ReviewSnapshot, replacesFirst: Bool)
     /// The same recording, recognised again in the language that was spoken (E12-S6).
     case spokenLanguage(translation: ReviewLanguageState)
+    /// The same recording, recognised again as English in a chosen tone (#189).
+    case english(spoken: ReviewLanguageState)
 }
 
 extension DictationIssue {
     /// A finished result waiting to be read, rather than a problem.
     var isReviewOfText: Bool {
         switch self {
-        case .reviewText, .reviewTranslation, .reviewRewrite: true
+        case .reviewText, .reviewSpokenText, .reviewTranslation, .reviewRewrite: true
         default: false
         }
     }
@@ -37,8 +42,8 @@ extension DictationIssue {
     }
 }
 
-/// Changing the review after the result is in (E12-S5): another tone for English text,
-/// rewritten on the device from the words before any rewrite.
+/// Changing the review after the result is in (E12-S5, #189): the words as spoken, or
+/// English rewritten in a tone, on the device, from the words before any rewrite.
 extension RecordingCoordinator {
     /// The text from before the rewrite, while a rewrite is reviewed (E10-S4).
     public var reviewOriginal: String? {
@@ -64,17 +69,16 @@ extension RecordingCoordinator {
         reviewShowsOriginal = false
     }
 
-    /// The tones offered on the review screen, in order.
-    public static let reviewToneChoices: [Tone] = [.neutral, .casual, .professional]
-
     /// The language of the text under review: English after a translation.
     public var reviewLanguage: String? {
         guard let attention, attention.isReviewOfText, let session else { return nil }
         if let pendingReview { return pendingReview.language }
+        if case .reviewSpokenText(let language) = attention { return language }
         if attention == .reviewTranslation || session.speechOutput == .english {
             return SpokenLanguages.english.code
         }
-        return session.language
+        // The pipeline names any other language, so detected speech without a name is English.
+        return SpokenLanguages.isAutomatic(session.language) ? SpokenLanguages.english.code : session.language
     }
 
     /// Why the text under review is not the rewrite that was asked for, if it isn't.
@@ -82,66 +86,99 @@ extension RecordingCoordinator {
         attention?.isReviewOfText == true ? pendingReview?.notice : nil
     }
 
-    /// Whether another tone can be chosen: only for English text (Apple's on-device
-    /// model does not support Telugu, and text never goes to the cloud).
-    public var canChangeReviewTone: Bool {
-        guard reviewFirst != nil, session?.purpose == .dictation, let reviewLanguage else { return false }
-        return SpokenLanguages.isEnglish(reviewLanguage)
+    /// The choice the text on screen belongs to. `nil` for text that is none of them: a plain
+    /// English translation, or a rewrite that kept the speaker's tone (Proper English).
+    public var reviewChoice: ToneChoice? {
+        guard attention?.isReviewOfText == true else { return nil }
+        if let pendingReview, pendingReview.isRewritten {
+            return ToneChoice(rewrittenIn: pendingReview.style.tone)
+        }
+        return showsTranslation ? nil : .original
     }
 
-    /// Shows the reviewed text in `tone`. The mode's own tone shows the first result
-    /// again without the model; any other tone is rewritten on the device.
-    public func changeReviewTone(_ tone: Tone) {
-        enqueue { $0.applyReviewTone(tone) }
+    /// Whether the review can show Original, Casual, and Formal: any dictation under review.
+    public var canChooseReviewTone: Bool { reviewFirst != nil && session?.purpose == .dictation }
+
+    /// Whether `choice` can be shown: from the words in memory, or from the kept recording.
+    public func canChoose(_ choice: ToneChoice) -> Bool {
+        guard canChooseReviewTone, reviewChange == nil else { return false }
+        if choice == reviewChoice { return true }
+        guard choice != .original else { return !showsTranslation || canShowSpokenLanguage }
+        return isReviewInEnglish || canShowEnglishTranslation || hasRecording
     }
+
+    /// Whether showing `choice` sends the recording to the cloud again.
+    public func needsUpload(for choice: ToneChoice) -> Bool {
+        guard choice != reviewChoice, session?.engine?.isCloud == true else { return false }
+        if choice == .original { return showsTranslation && reviewLanguages.spoken == nil }
+        return !isReviewInEnglish && !canShowEnglishTranslation
+    }
+
+    /// Shows the reviewed dictation as `choice`. What was already made is shown again without
+    /// the model or the recording.
+    public func changeReviewTone(_ choice: ToneChoice) {
+        enqueue { $0.applyReviewChoice(choice) }
+    }
+
+    /// English made from another language is on screen.
+    var showsTranslation: Bool { reviewFirst?.isTranslation == true && !reviewLanguages.showsSpoken }
+
+    private var isReviewInEnglish: Bool { reviewLanguage.map(SpokenLanguages.isEnglish) ?? false }
 
     /// Called whenever processing ends in a review; only the first result is kept.
     func rememberFirstReview() {
         guard reviewFirst == nil, let attention, attention.isReviewOfText else { return }
         reviewFirst = snapshotOfReview(attention)
-        reviewTone = session?.dictationMode.effectiveStyle.tone
     }
 
     func forgetReviewHistory() {
         reviewFirst = nil
         reviewChange = nil
-        reviewTone = nil
         forgetReviewLanguages()
     }
 
-    private func snapshotOfReview(_ issue: DictationIssue) -> ReviewSnapshot {
+    func snapshotOfReview(_ issue: DictationIssue) -> ReviewSnapshot {
         ReviewSnapshot(issue: issue, transcript: pendingTranscript, review: pendingReview, actions: attentionActions)
     }
 
-    private func applyReviewTone(_ tone: Tone) {
-        guard canChangeReviewTone, tone != reviewTone, let first = reviewFirst, let session, let attention,
-            let words = first.wordsBeforeRewrite, let language = reviewLanguage
+    private func applyReviewChoice(_ choice: ToneChoice) {
+        guard canChoose(choice), choice != reviewChoice else { return }
+        guard let tone = choice.tone else {
+            if showsTranslation { switchToSpokenLanguage() } else { showWordsBeforeRewrite() }
+            return
+        }
+        if canShowEnglishTranslation {
+            switchToEnglishTranslation()
+            if choice == reviewChoice { return }
+        }
+        if isReviewInEnglish { rewriteReview(in: tone) } else { requestEnglish(in: tone) }
+    }
+
+    /// Original, for English speech: the words are in memory, so nothing runs.
+    private func showWordsBeforeRewrite() {
+        guard let first = reviewFirst, let attention else { return }
+        show(
+            ReviewSnapshot(
+                issue: .reviewText, transcript: first.wordsBeforeRewrite, review: nil,
+                actions: actions(for: .reviewText, snapshotOfReview(attention))))
+    }
+
+    private func rewriteReview(in tone: Tone) {
+        guard let first = reviewFirst, let session, let attention, let words = first.wordsBeforeRewrite,
+            let language = reviewLanguage
         else { return }
-        let modeStyle = session.dictationMode.effectiveStyle
-        var style = modeStyle
+        var style = session.style
         style.tone = tone
-        let previous = snapshotOfReview(attention)
-        let previousTone = reviewTone
-        reviewTone = tone
-        if style == modeStyle {
+        if let made = first.review, made.isRewritten, made.style == style {
             show(first)
             return
         }
-        if style.isNone {
-            // The mode's tone was its only change: the words before the rewrite are the text.
-            let issue = first.issue.isRewriteReview ? DictationIssue.reviewText : first.issue
-            show(ReviewSnapshot(issue: issue, transcript: words, review: nil, actions: actions(for: issue, previous)))
-            return
-        }
-        guard machine.handle(.retry) else {
-            reviewTone = previousTone
-            return
-        }
-        reviewChange = .tone(previous: previous, previousTone: previousTone, replacesFirst: false)
+        let previous = snapshotOfReview(attention)
+        guard machine.handle(.retry) else { return }
+        reviewChange = .tone(previous: previous, replacesFirst: false)
         beginRetry()
-        let chosen = style
-        run(session) { processor, updates in
-            await processor.restyle(words, style: chosen, language: language, for: session) { updates.yield($0) }
+        run(session) { [style] processor, updates in
+            await processor.restyle(words, style: style, language: language, for: session) { updates.yield($0) }
         }
     }
 
@@ -150,11 +187,11 @@ extension RecordingCoordinator {
     func regenerateReview(for session: DictationSession) {
         guard let review = pendingReview, let attention, let language = reviewLanguage else { return }
         let previous = snapshotOfReview(attention)
-        let inModeStyle = reviewTone == session.dictationMode.effectiveStyle.tone
+        let isFirst = review == reviewFirst?.review
         guard machine.handle(.retry) else { return }
-        reviewChange = .tone(previous: previous, previousTone: reviewTone, replacesFirst: inModeStyle)
+        reviewChange = .tone(previous: previous, replacesFirst: isFirst)
         beginRetry()
-        if inModeStyle {
+        if isFirst {
             startRegeneration(review.original, for: session)
         } else {
             run(session) { processor, updates in
@@ -170,13 +207,13 @@ extension RecordingCoordinator {
         guard let change = reviewChange else { return false }
         reviewChange = nil
         switch change {
-        case .tone(let previous, let previousTone, let replacesFirst):
-            guard case .review(let review, _) = outcome, let first = reviewFirst else {
-                reviewTone = previousTone
+        case .tone(let previous, let replacesFirst):
+            guard case .review(let result, _) = outcome, let first = reviewFirst else {
                 show(previous)
                 finishSession(displayFor: attentionDisplay)
                 return true
             }
+            let review = result.marked(asTranslation: first.isTranslation)
             // A translation stays a translation (Translate Again is kept); a rewrite review stays one.
             let issue = first.issue.isRewriteReview ? DictationIssue.reviewRewrite(review.notice) : first.issue
             let shown = ReviewSnapshot(
@@ -188,6 +225,8 @@ extension RecordingCoordinator {
             finishSession(displayFor: attentionDisplay)
         case .spokenLanguage(let translation):
             finishSpokenLanguage(outcome, translation: translation)
+        case .english(let spoken):
+            finishEnglish(outcome, spoken: spoken)
         }
         return true
     }
@@ -222,5 +261,14 @@ extension RecordingCoordinator {
         reviewShowsOriginal = false
         attentionActions = snapshot.actions
         sync()
+    }
+}
+
+extension DictationReview {
+    /// A rewrite of a translation is still one: only the pipeline's first result knows it.
+    fileprivate func marked(asTranslation isTranslation: Bool) -> DictationReview {
+        DictationReview(
+            text: text, original: original, language: language, style: style, notice: notice,
+            isTranslation: isTranslation)
     }
 }

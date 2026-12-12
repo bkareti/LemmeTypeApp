@@ -71,6 +71,20 @@ struct IOSCompositionTests {
         #expect(!eraser.erase(), "nothing is left, and erasing again is harmless")
     }
 
+    /// #189: a new install starts in Clean Writing with a Formal tone; one already in use keeps its mode.
+    @Test func aFreshInstallStartsFormalAndAnUpdateIsUnchanged() {
+        let fresh = IOSComposition.make(arguments: [
+            IOSComposition.uiTestingArgument, IOSComposition.UITestScenario.setupGuideArgument,
+            IOSComposition.UITestScenario.microphoneArgument, "notRequested",
+        ])
+        #expect(fresh.modes.currentDefault == .clean)
+        #expect(fresh.modes.defaultTone == .formal)
+
+        let used = makeComposition()
+        #expect(used.modes.currentDefault == .exact)
+        #expect(used.modes.defaultTone == nil)
+    }
+
     @Test func aRecordingHasATimeLimit() {
         #expect(makeComposition().recorder.limits == .handheld)
     }

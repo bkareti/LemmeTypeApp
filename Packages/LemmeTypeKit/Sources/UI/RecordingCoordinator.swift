@@ -61,6 +61,8 @@ public final class RecordingCoordinator {
     let processor: any DictationProcessing
     let feedback: any RecordingFeedback
     let preferences: any AppPreferences
+    /// Whether Original, Casual, and Formal apply (#189): iPhone and iPad only.
+    let offersToneChoices: Bool
     /// Asked before every start; `nil` where the app is not sold by subscription (the Mac app).
     let entitlement: (any EntitlementChecking)?
     let speechAuthorizer: (any SpeechRecognitionAuthorizing)?
@@ -98,10 +100,10 @@ public final class RecordingCoordinator {
     public internal(set) var reviewShowsOriginal = false
     /// The first result under review, before the user chose another tone (E12-S5); never logged.
     var reviewFirst: ReviewSnapshot?
+    /// The session's recording still exists, so it can be recognised in another language (#189).
+    var hasRecording = false
     /// A tone change being processed, and the review to show again if it does not finish (E12-S5).
     var reviewChange: ReviewChange?
-    /// The tone of the text under review (E12-S5): the mode's at first, then the user's choice.
-    public internal(set) var reviewTone: Tone?
     /// The translation and the text in the spoken language, when both have been shown (E12-S6).
     var reviewLanguages = ReviewLanguages()
 
@@ -121,8 +123,10 @@ public final class RecordingCoordinator {
         diagnostics: any DiagnosticsRecording = DiscardingDiagnostics(),
         limits: RecordingLimits = .none,
         limitClock: any Clock<Duration> = ContinuousClock(),
-        entitlement: (any EntitlementChecking)? = nil
+        entitlement: (any EntitlementChecking)? = nil,
+        offersToneChoices: Bool = false
     ) {
+        self.offersToneChoices = offersToneChoices
         self.entitlement = entitlement
         self.limits = limits
         self.limitClock = limitClock
@@ -212,7 +216,7 @@ public final class RecordingCoordinator {
         sync()
         self.target = target
         writingMode = preferences.writingMode  // Settings may have changed it
-        activeSettings = SessionSettings(preferences: preferences, library: personalization(), target: target)
+        activeSettings = currentSettings(target: target)
         activePurpose = purpose
         activeContext = target?.context
         // Without a trial or subscription nothing is recorded, from any way of starting.
@@ -270,10 +274,10 @@ public final class RecordingCoordinator {
             sync()
             feedback.play(.stop)
             feedback.announce(String(localized: "Recording stopped", bundle: .module))
-            let settings =
-                activeSettings ?? SessionSettings(preferences: preferences, library: personalization(), target: target)
+            let settings = activeSettings ?? currentSettings(target: target)
             let session = settings.session(audio: recording, target: target, purpose: activePurpose ?? .dictation)
             self.session = session
+            hasRecording = true
             startProcessing(session)
         } catch {
             await fail(error)
@@ -367,7 +371,7 @@ extension RecordingCoordinator {
     /// (E9-S5). In memory only; cleared with the session.
     public var reviewText: String? {
         switch attention {
-        case .reviewTranslation, .reviewRewrite, .reviewText: pendingTranscript
+        case .reviewTranslation, .reviewRewrite, .reviewText, .reviewSpokenText: pendingTranscript
         default: nil
         }
     }

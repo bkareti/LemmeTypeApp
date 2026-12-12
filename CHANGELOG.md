@@ -8,6 +8,12 @@ completed epic or user-visible feature set, a patch version for fixes). Story id
 
 ## [Unreleased]
 
+### Changed
+
+- iPhone and iPad: the review offers Original (your words in the language you spoke), Casual, and Formal,
+  in place of Neutral, Casual, and Professional. Settings has a Default tone; new installs start in Clean
+  Writing with Formal, and updates keep their mode (#189).
+
 ## [1.0.0] - not released yet
 
 The first public release: LemmeType for iPhone and iPad on the App Store, and for Mac

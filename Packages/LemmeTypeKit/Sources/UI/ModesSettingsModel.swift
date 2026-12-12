@@ -24,6 +24,9 @@ public final class ModesSettingsModel {
 
     public private(set) var defaultMode: DictationModeID
 
+    /// Settings › Default tone on iPhone and iPad (#189); `nil` until one is chosen.
+    public private(set) var defaultTone: ToneChoice?
+
     private let personalization: PersonalizationModel
     private let preferences: any AppPreferences
     private let runningApplications: @MainActor () -> [ApplicationIdentity]
@@ -60,6 +63,7 @@ public final class ModesSettingsModel {
         self.applicationName = applicationName
         self.diagnostics = diagnostics
         defaultMode = preferences.dictationMode
+        defaultTone = preferences.defaultTone
     }
 
     /// The cloud engine appears only while cloud speech is turned on (ADR 0031).
@@ -104,6 +108,13 @@ public final class ModesSettingsModel {
             preferences.writingMode = mode.writingMode  // keeps Epic 2 readers in step
         }
         diagnostics.record(.personalization, "mode.default", ["mode": .id(id.diagnosticIdentifier)])
+    }
+
+    /// Read when the next recording starts; the review screen changes only the dictation on it.
+    public func setDefaultTone(_ choice: ToneChoice) {
+        defaultTone = choice
+        preferences.defaultTone = choice
+        diagnostics.record(.personalization, "mode.default-tone", ["tone": .id(choice.rawValue)])
     }
 
     /// Re-reads the default (Settings › Dictation may have changed it). A

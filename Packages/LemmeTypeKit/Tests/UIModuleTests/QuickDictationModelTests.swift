@@ -247,26 +247,28 @@ struct QuickDictationModelTests {
 
     // MARK: Spoken language (E12-S6)
 
-    @Test func aTranslationOffersItsSpokenLanguageByNameAndBack() async {
+    @Test func aTranslationOffersOriginalAndAWayBack() async {
         processor.script([
             .needsAttention(.reviewTranslation, engine: .cloud, alternatives: [], transcript: "Send it tomorrow"),
-            .needsAttention(.reviewText, engine: .cloud, alternatives: [], transcript: "రేపు send చేయి"),
+            .needsAttention(
+                .reviewSpokenText(language: "te"), engine: .cloud, alternatives: [], transcript: "రేపు send చేయి"),
         ])
         let model = makeModel(language: "te")
         await dictate(model)
 
-        #expect(model.canShowSpokenLanguage && model.spokenLanguageNeedsUpload)
-        #expect(model.showSpokenLanguageTitle.hasPrefix("Show in Telugu"))
+        #expect(model.isOffered(.original) && model.needsUpload(for: .original))
+        #expect(!model.canShowEnglish)
 
-        model.showSpokenLanguage()
+        model.chooseTone(.original)
         await model.recorder.settle()
         #expect(model.screen == .review(text: "రేపు send చేయి"))
-        #expect(model.canShowEnglish && !model.canChangeTone)
+        #expect(model.reviewKind == .dictation)
+        #expect(model.canShowEnglish && model.canChangeTone)
 
         model.showEnglish()
         await model.recorder.settle()
         #expect(model.screen == .review(text: "Send it tomorrow"))
-        #expect(model.spokenLanguageFailureMessage == nil)
+        #expect(model.languageFailureMessage == nil)
         model.discard()
         await model.recorder.settle()
     }
@@ -287,8 +289,8 @@ struct QuickDictationModelTests {
 
         #expect(model.canChangeTone && model.isToneReady)
         #expect(model.toneUnavailableMessage == nil)
-        #expect(model.selectedTone == .neutral)
-        #expect(model.toneChoices == [.neutral, .casual, .professional])
+        #expect(model.selectedTone == .original)
+        #expect(model.toneChoices == [.original, .casual, .formal])
 
         model.chooseTone(.casual)
         await model.recorder.settle()
@@ -300,7 +302,7 @@ struct QuickDictationModelTests {
         await model.recorder.settle()
     }
 
-    @Test func withoutAppleIntelligenceTheToneRowIsDisabledAndSaysWhy() async {
+    @Test func withoutAppleIntelligenceCasualAndFormalAreDisabledAndSayWhy() async {
         processor.script([review("can you send it")])
         let model = makeModel(rewriter: .notEnabled)
         await dictate(model)
@@ -309,7 +311,8 @@ struct QuickDictationModelTests {
         #expect(model.canChangeTone && !model.isToneReady)
         #expect(model.toneUnavailableMessage?.contains("Apple Intelligence is turned off") == true)
 
-        model.chooseTone(.professional)
+        #expect(model.isOffered(.original) && !model.isOffered(.casual) && !model.isOffered(.formal))
+        model.chooseTone(.formal)
         await model.recorder.settle()
         #expect(processor.restylings.isEmpty)
         #expect(model.screen == .review(text: "can you send it"))

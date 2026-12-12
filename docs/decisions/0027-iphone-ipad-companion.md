@@ -95,3 +95,11 @@ Microphone behaviour for calls, Siri, headsets, and lock; per-device memory, lat
 WhatsApp, Messages, Notes, and Safari paste behaviour; Action Button and Back Tap; whether a
 keyboard round trip is workable. These are MA-66 to MA-72 in `docs/testing/manual-acceptance.md`
 and are recorded in `docs/testing/ios-feasibility.md`.
+
+## Addition: keeping the recording for a review in another language (issue #189, 2026-12-12)
+
+`DictationIssue.reviewText` still deletes the recording at once. Text in a language other than English ends in
+`DictationIssue.reviewSpokenText(language:)` instead, which keeps it: Casual and Formal are English, and English can only
+be made from the recording (the on-device model does not support these languages, and the gateway's rewrite does not
+translate). The recording is deleted on Copy, on Discard, when the English text arrives, when an Action Button dictation
+has handed its text over, when the review closes (ten minutes), and at the next launch.

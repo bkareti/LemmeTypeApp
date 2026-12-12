@@ -136,6 +136,23 @@ final class ActionDictationControllerTests {
         #expect(!gate.isActive)
     }
 
+    /// Original in another language is text like any other (#189).
+    @Test func originalTextInAnotherLanguageReachesTheKeyboardAndItsRecordingIsDeleted() async {
+        processor.script([
+            .needsAttention(
+                .reviewSpokenText(language: "te"), engine: .cloud, alternatives: [], transcript: "రేపు send చేయి")
+        ])
+        let recorder = makeRecorder()
+        let controller = makeController(recorder)
+        await controller.toggle()
+        source.emitTone(seconds: 0.2)
+        await controller.toggle()
+        await waitUntil { finishedText() != nil }
+
+        #expect(finishedText() == "రేపు send చేయి")
+        #expect(recordings.isEmpty)
+    }
+
     @Test func theTextStaysInTheReviewSoItIsNotLost() async {
         processor.script([Self.review])
         let recorder = makeRecorder()

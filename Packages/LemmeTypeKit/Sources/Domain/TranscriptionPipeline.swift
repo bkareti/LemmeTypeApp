@@ -60,6 +60,7 @@ public actor TranscriptionPipeline: DictationProcessing {
         record(run, session: session, elapsed: ContinuousClock.now - start)
         switch outcome {
         // Nothing can use the audio again: the text is final and only Copy or Discard remain (E8-S6).
+        // `.reviewSpokenText` keeps it: English can only be made from the recording (#189).
         case .delivered, .needsAttention(.reviewText, _, _, _): session.discardAudio()
         default: break
         }
@@ -154,7 +155,12 @@ public actor TranscriptionPipeline: DictationProcessing {
             return held
         }
         guard reviewsEveryResult, session.purpose == .dictation else { return nil }
-        return Self.attention(.reviewText, engine: run.engine, transcript: text)
+        let spoken = transcript.spokenLanguage ?? session.language
+        // A translation is held above; what is left of that task was spoken in English.
+        let issue: DictationIssue =
+            task == .translateToEnglish || SpokenLanguages.isEnglish(spoken)
+            ? .reviewText : .reviewSpokenText(language: spoken)
+        return Self.attention(issue, engine: run.engine, transcript: text)
     }
 
     /// The text to deliver: the written transcript, or (voice editing) the

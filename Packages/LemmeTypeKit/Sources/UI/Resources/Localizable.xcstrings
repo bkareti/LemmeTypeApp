@@ -385,6 +385,9 @@
     "Casual" : {
       "comment" : "Adjective: a relaxed tone for rewritten text"
     },
+    "Casual and Formal aren’t available: %@" : {
+      "comment" : "Under the disabled tone choices on the review screen; the reason is a short sentence"
+    },
     "Change…" : {
 
     },
@@ -540,6 +543,9 @@
     },
     "Default mode" : {
 
+    },
+    "Default tone" : {
+      "comment" : "iPhone and iPad: the tone of a dictation unless a mode or the user chooses another"
     },
     "Delete" : {
       "comment" : "Button label (verb): remove one item"
@@ -843,6 +849,9 @@
     },
     "For %@. Your voice is sent online to be written. Part of the subscription." : {
       "comment" : "Setup guide: the cloud speech choice; the value lists languages, such as Telugu and Hindi"
+    },
+    "Formal" : {
+      "comment" : "Adjective: a professional tone for rewritten text, on iPhone and iPad"
     },
     "Format" : {
       "comment" : "Noun: the shape of the text, such as email or bullet list"
@@ -1327,6 +1336,9 @@
     "Not rewritten: the text is too long for the on-device model. Your original text is shown." : {
 
     },
+    "Not set" : {
+      "comment" : "No default tone was chosen yet, so every mode works as before"
+    },
     "Not set up yet. You can do it in Settings." : {
       "comment" : "Setup guide checklist"
     },
@@ -1405,8 +1417,14 @@
     "Optional. LemmeType rewrites on %@ and shows you the result before anything is used. Neutral, Plain text, and Original change nothing." : {
 
     },
+    "Optional. LemmeType rewrites on %@ and shows you the result before anything is used. Without a choice here, this mode uses the default tone in Settings." : {
+
+    },
     "Original" : {
       "comment" : "Adjective: the text exactly as recognised, before any rewrite"
+    },
+    "Original keeps your words in the language you speak. Casual and Formal give you English, rewritten on this device. Exact Dictation always starts with Original." : {
+
     },
     "Original language" : {
 
@@ -1566,7 +1584,7 @@
     "Recommended for %@" : {
 
     },
-    "Recorded only while the recording is showing, and deleted when the text is ready or you cancel. Modes that use Cloud speech send it online to be turned into text; others keep it on this device." : {
+    "Recorded only while the recording is showing, and deleted when the text is ready or you cancel. If you can still switch the text to another language, it is deleted when you copy or discard the text. Modes that use Cloud speech send it online to be turned into text; others keep it on this device." : {
 
     },
     "Recorded only while the recording is showing, turned into text on this device, and deleted when the text is ready or you cancel." : {
@@ -1746,19 +1764,13 @@
     "Shortcut Unavailable — Choose Another…" : {
 
     },
+    "Show Before Rewrite" : {
+      "comment" : "Review button: show the words as they were before the tone was applied"
+    },
     "Show English" : {
       "comment" : "Review button: go back to the English translation"
     },
-    "Show in %@" : {
-      "comment" : "Review button: show the text in the spoken language; the value is a language name such as Telugu"
-    },
-    "Show in Original Language" : {
-      "comment" : "Review button: show the text in the language that was spoken, not translated"
-    },
     "Show original" : {
-
-    },
-    "Show Original" : {
 
     },
     "Show rewrite" : {
@@ -2153,7 +2165,7 @@
 
     },
     "This sends the recording to the cloud speech service again and uses some of your cloud allowance." : {
-      "comment" : "Explains, before uploading again, what showing the spoken language costs"
+      "comment" : "Explains, before uploading again, what showing the text in another language costs"
     },
     "Toggle — press to start and stop" : {
 
@@ -2163,9 +2175,6 @@
     },
     "Tone and format" : {
 
-    },
-    "Tone changes aren’t available: %@" : {
-      "comment" : "Under the disabled tone choices on the review screen; the reason is a short sentence"
     },
     "Transcribing…" : {
 

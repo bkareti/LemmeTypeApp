@@ -274,6 +274,32 @@ private struct ModeEditor: View {
         }
     }
 
+    /// A saved tone that is no longer offered on iPhone and iPad shows as the one it became.
+    private var toneSelection: Binding<Tone> {
+        Binding(
+            get: { Tone.modeChoices.contains(mode.style.tone) ? mode.style.tone : .casual },
+            set: { mode.style.tone = $0 })
+    }
+
+    private var styleExplanation: String {
+        if mode.writingMode == .exact {
+            return String(
+                localized: "Exact Dictation never rewrites. Choose Clean Writing to use a tone or format.",
+                bundle: .module)
+        }
+        #if os(iOS)
+            return String(
+                localized:
+                    "Optional. LemmeType rewrites on \(DeviceWords.thisDevice) and shows you the result before anything is used. Without a choice here, this mode uses the default tone in Settings.",
+                bundle: .module)
+        #else
+            return String(
+                localized:
+                    "Optional. LemmeType rewrites on \(DeviceWords.thisDevice) and shows you the result before anything is used. Neutral, Plain text, and Original change nothing.",
+                bundle: .module)
+        #endif
+    }
+
     /// Tone, format, and length for newly dictated text (E10-S2). Off for
     /// Exact Dictation, which never rewrites.
     private var styleSection: some View {
@@ -281,9 +307,9 @@ private struct ModeEditor: View {
             Picker(
                 String(
                     localized: "Tone", bundle: .module,
-                    comment: "Noun: how the text sounds, such as friendly or professional"), selection: $mode.style.tone
+                    comment: "Noun: how the text sounds, such as friendly or professional"), selection: toneSelection
             ) {
-                ForEach(Tone.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                ForEach(Tone.modeChoices, id: \.self) { Text($0.displayName).tag($0) }
             }
             .accessibilityIdentifier("modes.editor.tone")
             Picker(
@@ -311,19 +337,10 @@ private struct ModeEditor: View {
         } header: {
             Text(String(localized: "Tone and format", bundle: .module))
         } footer: {
-            Text(
-                mode.writingMode == .exact
-                    ? String(
-                        localized: "Exact Dictation never rewrites. Choose Clean Writing to use a tone or format.",
-                        bundle: .module)
-                    : String(
-                        localized:
-                            "Optional. LemmeType rewrites on \(DeviceWords.thisDevice) and shows you the result before anything is used. Neutral, Plain text, and Original change nothing.",
-                        bundle: .module)
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .accessibilityIdentifier("modes.editor.style.explanation")
+            Text(styleExplanation)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("modes.editor.style.explanation")
         }
         .disabled(mode.writingMode == .exact)
         .onChange(of: mode.writingMode) { _, writing in

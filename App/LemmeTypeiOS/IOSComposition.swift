@@ -164,6 +164,10 @@ struct IOSComposition {
         let preferences = services.preferences
         let diagnostics = services.diagnostics
         let conditions = services.conditions
+        // Before anything reads the mode. The setup guide uses the same signs of a new install (E8-S10).
+        preferences.startHandheldInstall(
+            isFresh: !preferences.hasCompletedOnboarding
+                && services.permissionChecker.status(for: .microphone) == .notRequested)
         let personalization = PersonalizationModel(store: services.personalizationStore, diagnostics: diagnostics)
         let residency = ModelResidencyController(
             engines: services.engines,
@@ -180,7 +184,7 @@ struct IOSComposition {
             attentionDisplay: .seconds(600),
             personalization: { [weak personalization] in personalization?.library ?? .empty },
             residency: residency, diagnostics: diagnostics, limits: services.limits,
-            entitlement: services.entitlement)
+            entitlement: services.entitlement, offersToneChoices: true)
         let subscription = SubscriptionModel(
             service: services.subscription, seen: services.paywallSeen, summary: services.entitlementSummary,
             includesCloudSpeech: services.cloudSpeech != nil)

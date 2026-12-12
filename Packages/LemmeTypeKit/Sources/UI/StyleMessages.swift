@@ -3,16 +3,57 @@ import Foundation
 
 /// User-facing words for tone, format, length, and rewrite reviews (E10-S2,
 /// E10-S4). Never includes dictated text.
-extension Tone {
+extension ToneChoice {
     var displayName: String {
         switch self {
-        case .neutral: String(localized: "Neutral", bundle: .module, comment: "Adjective: no change of tone")
-        case .professional:
-            String(localized: "Professional", bundle: .module, comment: "Adjective: a formal tone for rewritten text")
-        case .friendly:
-            String(localized: "Friendly", bundle: .module, comment: "Adjective: a warm tone for rewritten text")
+        case .original:
+            String(
+                localized: "Original", bundle: .module,
+                comment: "Adjective: the text exactly as recognised, before any rewrite")
         case .casual:
             String(localized: "Casual", bundle: .module, comment: "Adjective: a relaxed tone for rewritten text")
+        case .formal:
+            String(
+                localized: "Formal", bundle: .module,
+                comment: "Adjective: a professional tone for rewritten text, on iPhone and iPad")
+        }
+    }
+}
+
+extension Tone {
+    /// The tones a mode can name. iPhone and iPad offer Casual and Formal only; a mode without
+    /// one uses Settings › Default tone (#189).
+    static var modeChoices: [Tone] {
+        #if os(iOS)
+            [.neutral, .casual, .professional]
+        #else
+            allCases
+        #endif
+    }
+
+    /// The name on iPhone and iPad, where a tone is one of the three choices; `nil` elsewhere.
+    private var handheldName: String? {
+        #if os(iOS)
+            ToneChoice(rewrittenIn: self)?.displayName
+                ?? String(
+                    localized: "Default tone", bundle: .module,
+                    comment: "iPhone and iPad: the tone of a dictation unless a mode or the user chooses another")
+        #else
+            nil
+        #endif
+    }
+
+    var displayName: String {
+        if let handheldName { return handheldName }
+        switch self {
+        case .neutral: return String(localized: "Neutral", bundle: .module, comment: "Adjective: no change of tone")
+        case .professional:
+            return String(
+                localized: "Professional", bundle: .module, comment: "Adjective: a formal tone for rewritten text")
+        case .friendly:
+            return String(localized: "Friendly", bundle: .module, comment: "Adjective: a warm tone for rewritten text")
+        case .casual:
+            return String(localized: "Casual", bundle: .module, comment: "Adjective: a relaxed tone for rewritten text")
         }
     }
 }
